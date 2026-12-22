@@ -4,6 +4,7 @@ import {
 import { requestOpenRouterCompletion } from './openrouter';
 import { configuredAiCompletion, openCodeTextModel, requestOpenCodeCompletion, type AiCompletion } from './opencode';
 import { requestFallbackCompletion } from './completion-fallback';
+import { logServerError } from '../log-error';
 
 const model = 'baidu/ernie-5.5-flash-preview:free';
 const observations: Record<ExerciseComparison, string> = {
@@ -55,7 +56,8 @@ async function requestExplanation(
     }, signal);
     const { summary } = exerciseExplanationText.parse(JSON.parse(content));
     return { status: 'explained', model: routedModel, summary };
-  } catch {
+  } catch (error) {
+    logServerError('exercise-explanation.requestExplanation', error);
     return { status: 'unavailable' };
   }
 }

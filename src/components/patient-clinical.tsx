@@ -1,7 +1,13 @@
+'use client';
+
+import { Clock, ShieldCheck } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import type { PatientClinicalBriefView } from '@/lib/ai/clinical-brief-schema';
 import {
   caregiverAckMessage,
   describeRetakeVitalsFollowup,
   isFollowupSuperseded,
+  taskReadings,
 } from '@/lib/clinical-triage';
 import type {
   BloodPressureTargets,
@@ -13,19 +19,22 @@ import type {
   UrgentSymptomType,
 } from '@/lib/clinical-types';
 import { formatBoxLabel } from '@/lib/dorimos-contract';
+import type { TeachBackStatus } from '@/lib/teach-back-store';
 import { DorimosCheck } from './dorimos-check';
-import { PatientBpForm, PatientRetakeBpForm } from './patient-bp-form';
+import { PatientBpForm, PatientRetakeBpForm, type PriorBpReference } from './patient-bp-form';
+import {
+  PatientMedRetakeFollowupActions,
+  PatientSupplyFollowupActions,
+} from './patient-followup-actions';
+import { PatientMedicationActions } from './patient-medication-actions';
 import { PatientTeachBack } from './patient-teach-back';
+import { PatientUrgentSymptomForm } from './patient-urgent-symptom-form';
 import styles from './patient-clinical.module.css';
+import { useT } from '@/components/language';
+import { calendarDateFormat, dateTimeFormat } from '@/lib/format';
 
 const tashkentTimeZone = 'Asia/Tashkent';
 const localDate = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: tashkentTimeZone });
-const displayDate = new Intl.DateTimeFormat('uz-Latn-UZ', { dateStyle: 'medium', timeZone: 'UTC' });
-const displayTimestamp = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: tashkentTimeZone,
-});
 
 const missedReasons: Record<MissedReason, string> = {
   out_of_supply: 'Dori tugadi',
@@ -41,33 +50,17 @@ const symptomLabels: Record<UrgentSymptomType, string> = {
   severe_headache: 'Kuchli bosh og‘rig‘i',
 };
 
-function MedicationForm({ taskId }: { taskId: string }) {
-  const reasonId = `reason-${taskId}`;
+const unitDisplay: Record<string, string> = {
+  mg: 'mg',
+  mcg: 'mkg',
+  g: 'g',
+  iu: 'IU',
+};
 
-  return (
-    <div className={styles.controls}>
-      <form action="/api/demo/evidence" method="post" aria-labelledby={`taken-${taskId}`}>
-        <input type="hidden" name="taskId" value={taskId} />
-        <button className={styles.submit} id={`taken-${taskId}`} type="submit" name="medicationStatus" value="taken">Ichdim</button>
-      </form>
-      <details className={styles.disclosure}>
-        <summary id={`missed-${taskId}`}>Icha olmadim</summary>
-        <form className={styles.fields} action="/api/demo/evidence" method="post" aria-labelledby={`missed-${taskId}`}>
-          <input type="hidden" name="taskId" value={taskId} />
-          <input type="hidden" name="medicationStatus" value="missed" />
-          <label htmlFor={reasonId}>Nega icha olmadingiz?</label>
-          <select className={styles.field} id={reasonId} name="reason" defaultValue="" required>
-            <option value="" disabled>Sababni tanlang</option>
-            {Object.entries(missedReasons).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-          </select>
-          <button className={styles.submit} type="submit">Sababni yuborish</button>
-        </form>
-      </details>
-    </div>
-  );
-}
-
-function formatFollowup(item: FlagFollowup, targets: BloodPressureTargets | null): { text: string; tone?: 'ok' | 'warn' | 'urgent' | null; labelUz?: string | null } {
+function formatFollowup(
+  item: FlagFollowup,
+  targets: BloodPressureTargets | null,
+): { text: string; tone?: 'ok' | 'warn' | 'urgent' | null; labelUz?: string | null } {
   switch (item.kind) {
     case 'supply_resolved':
       return { text: 'Sizning tasdiqingiz: Dorini oldim va ichdim.', tone: 'ok', labelUz: 'Halqa yopildi' };
@@ -83,10 +76,13 @@ function formatFollowup(item: FlagFollowup, targets: BloodPressureTargets | null
 function PatientRecord({
   evidence,
   targets,
+  isDemo,
 }: {
   evidence: EvidenceView;
   targets: BloodPressureTargets | null;
+  isDemo: boolean;
 }) {
+  const t = useT();
   const { payload, review, flagId, followups = [] } = evidence;
   const isOutOfSupply = payload.kind === 'medication' && payload.status === 'missed' && payload.reason === 'out_of_supply';
   const supplyResolved = followups.some((item) => item.kind === 'supply_resolved');
@@ -94,38 +90,55 @@ function PatientRecord({
 
   return (
     <div className={styles.record}>
-      <p className={styles.recordTitle}>{payload.kind === 'medication_box' ? 'DoriMos qaydi' : 'Qayd saqlandi'}</p>
+      <p className={styles.recordTitle}>{payload.kind === 'medication_box' ? t('DoriMos qaydi') : t('Qayd saqlandi')}</p>
       {payload.kind === 'medication' ? (
-        <p>{payload.status === 'taken' ? 'Ichdim' : `Icha olmadim · ${missedReasons[payload.reason]}`}</p>
+        <p>{payload.status === 'taken' ? t('Ichdim') : t(`Icha olmadim · ${missedReasons[payload.reason]}`)}</p>
       ) : payload.kind === 'vitals' ? (
         <>
-          {payload.systolic !== null && payload.diastolic !== null && <p>{payload.systolic}/{payload.diastolic} mm sim. ust.</p>}
-          {payload.chestPain && <p>Ko‘krak og‘rig‘i bildirildi.</p>}
+          {payload.systolic !== null && payload.diastolic !== null && <p>{t(`${payload.systolic}/${payload.diastolic} mm sim. ust.`)}</p>}
+          {payload.chestPain && <p>{t('Ko‘krak og‘rig‘i bildirildi.')}</p>}
         </>
-      ) : payload.result === 'manual' ? <p>Quti tekshirilmagani qo‘lda qayd etildi.</p> : (
+      ) : payload.result === 'manual' ? (
+        <p>{t('Quti tekshirilmagani qo‘lda qayd etildi.')}</p>
+      ) : payload.result === 'deferred' ? (
+        <p>{t('Quti tekshiruvi keyinroqqa qoldirildi.')}</p>
+      ) : (
         <>
-          <p>{payload.result === 'match' ? 'Namuna qutisi rejadagi nom va kuchga mos.' : 'Namuna qutisi rejadan farq qiladi. Qayd shifokor navbatiga yuborildi.'}</p>
-          <p>Qutidan o‘qildi · {formatBoxLabel(payload.reading.label)}</p>
-          <p>Rejada · {formatBoxLabel(payload.expected)}</p>
+          <p>
+            {payload.result === 'match'
+              ? t('Namuna qutisi rejadagi nom va kuchga mos.')
+              : t('Namuna qutisi rejadan farq qiladi. Qayd shifokor navbatiga yuborildi.')}
+          </p>
+          <p>{t(`Qutidan o‘qildi · ${formatBoxLabel(payload.reading.label)}`)}</p>
+          <p>{t(`Rejada · ${formatBoxLabel(payload.expected)}`)}</p>
         </>
       )}
       <dl className={styles.metadata}>
-        <dt>Vaqti</dt>
-        <dd><time dateTime={evidence.createdAt}>{displayTimestamp.format(new Date(evidence.createdAt))}</time> · Toshkent</dd>
-        <dt>Manba</dt>
-        <dd>{evidence.source === 'photo_ocr' ? 'Sintetik quti · AI o‘qidi, bemor tasdiqladi'
-          : evidence.aiMode === 'manual' ? 'Qo‘lda kiritildi' : 'Bemor qaydi'}</dd>
-        <dt>AI rejimi</dt>
+        <dt>{t('Vaqti')}</dt>
+        <dd><time dateTime={evidence.createdAt}>{dateTimeFormat.format(new Date(evidence.createdAt))}</time>{' '}{t('· Toshkent')}</dd>
+        <dt>{t('Manba')}</dt>
+        <dd>
+          {evidence.source === 'photo_ocr'
+            ? (payload.kind === 'medication_box' && payload.result !== 'manual' && payload.result !== 'deferred' && payload.sampleId === 'camera_photo'
+              ? t('Kamera rasmi · AI o‘qidi, bemor tasdiqladi')
+              : t('Sintetik quti · AI o‘qidi, bemor tasdiqladi'))
+            : evidence.aiMode === 'manual'
+              ? t('Qo‘lda kiritildi')
+              : t('Bemor qaydi')}
+        </dd>
+        <dt>{t('AI rejimi')}</dt>
         <dd>{evidence.aiMode}</dd>
-        <dt>Dalil darajasi</dt>
+        <dt>{t('Dalil darajasi')}</dt>
         <dd>L{evidence.level}</dd>
       </dl>
       {review && (
         <div className={styles.reply}>
-          <p className={styles.recordTitle}>{review.decision === 'approved' ? 'Shifokor ko‘rib tasdiqladi' : 'Shifokor qayta o‘lchashni so‘radi'}</p>
-          <p>Shifokor javobi</p>
+          <p className={styles.recordTitle}>
+            {review.decision === 'approved' ? t('Shifokor ko‘rib tasdiqladi') : t('Shifokor qayta o‘lchashni so‘radi')}
+          </p>
+          <p>{t('Shifokor javobi')}</p>
           <p className={styles.replyText}>{review.reply}</p>
-          <p><time dateTime={review.reviewedAt}>{displayTimestamp.format(new Date(review.reviewedAt))}</time> · Toshkent</p>
+          <p><time dateTime={review.reviewedAt}>{dateTimeFormat.format(new Date(review.reviewedAt))}</time>{' '}{t('· Toshkent')}</p>
 
           {followups.map((item) => {
             const detail = formatFollowup(item, targets);
@@ -137,19 +150,19 @@ function PatientRecord({
             );
             return (
               <p key={item.id}>
-                {detail.text} ({displayTimestamp.format(new Date(item.createdAt))})
+                {t(detail.text)} ({dateTimeFormat.format(new Date(item.createdAt))})
                 {showDetailPill && detail.tone && detail.labelUz && (
                   <>
                     {' '}
                     <span className={`status-pill ${detail.tone === 'urgent' ? 'status-urgent' : detail.tone === 'warn' ? 'status-warn' : 'status-ok'}`}>
-                      {detail.labelUz}
+                      {t(detail.labelUz)}
                     </span>
                   </>
                 )}
                 {item.acknowledgedAt && (
                   <>
                     {' '}
-                    <span className="status-pill status-ok">Shifokor ko‘rdi</span>
+                    <span className="status-pill status-ok">{t('Shifokor ko‘rdi')}</span>
                   </>
                 )}
               </p>
@@ -157,46 +170,20 @@ function PatientRecord({
           })}
 
           {flagId && isOutOfSupply && review.decision === 'approved' && !supplyResolved && (
-            <div className={styles.controls}>
-              <form action="/api/demo/followup" method="post">
-                <input type="hidden" name="flagId" value={flagId} />
-                <input type="hidden" name="kind" value="supply_resolved" />
-                <button className={styles.submit} type="submit">Dorini oldim va ichdim</button>
-              </form>
-              <form action="/api/demo/followup" method="post">
-                <input type="hidden" name="flagId" value={flagId} />
-                <input type="hidden" name="kind" value="still_need_help" />
-                <button className="text-action" type="submit">Hali yordam kerak</button>
-              </form>
-            </div>
+            <PatientSupplyFollowupActions flagId={flagId} isDemo={isDemo} />
           )}
 
           {flagId && review.decision === 'retake' && payload.kind === 'vitals' && (
-            <PatientRetakeBpForm flagId={flagId} targets={targets} />
+            <PatientRetakeBpForm flagId={flagId} targets={targets} isDemo={isDemo} />
           )}
 
           {flagId && review.decision === 'retake' && payload.kind === 'medication' && !retakeMedTaken && (
-            <div className={styles.controls}>
-              <form action="/api/demo/followup" method="post">
-                <input type="hidden" name="flagId" value={flagId} />
-                <input type="hidden" name="kind" value="retake_medication" />
-                <button className={styles.submit} type="submit" name="medicationStatus" value="taken">
-                  Qayta tasdiqlash: Ichdim
-                </button>
-              </form>
-              <form action="/api/demo/followup" method="post">
-                <input type="hidden" name="flagId" value={flagId} />
-                <input type="hidden" name="kind" value="retake_medication" />
-                <button className="text-action" type="submit" name="medicationStatus" value="missed">
-                  Hali icha olmadim
-                </button>
-              </form>
-            </div>
+            <PatientMedRetakeFollowupActions flagId={flagId} isDemo={isDemo} />
           )}
 
           {flagId && review.decision === 'retake' && payload.kind === 'medication_box' && (
             <p className={styles.note}>
-              Dori qutisi yorlig‘ini rejadagi dori nomi va dozasi bilan solishtiring hamda shifokor javobiga amal qiling.
+              {t('Dori qutisi yorlig‘ini rejadagi dori nomi va dozasi bilan solishtiring hamda shifokor javobiga amal qiling.')}
             </p>
           )}
         </div>
@@ -210,33 +197,81 @@ function PatientTask({
   today,
   boxStrengthKnown,
   targets,
+  isDemo,
+  priorReadings,
 }: {
   task: ClinicalTask;
   today: boolean;
   boxStrengthKnown: boolean;
   targets: NonNullable<ClinicalView['plan']>['targets'] | null;
+  isDemo: boolean;
+  priorReadings: readonly PriorBpReference[];
 }) {
+  const t = useT();
+  const isBoxDeferred =
+    task.boxEvidence?.payload.kind === 'medication_box' && task.boxEvidence.payload.result === 'deferred';
+  const taskBoxAvailable = task.strength !== undefined ? task.strength !== null : boxStrengthKnown;
+  const strengthText =
+    task.type === 'medication' && task.strength !== undefined && task.strength !== null
+      ? ` · ${task.strength} ${unitDisplay[task.strengthUnit ?? 'mg'] ?? 'mg'}`
+      : '';
+
   return (
     <li className={styles.task}>
       <div className={styles.taskHeading}>
-        <h3>{task.title}</h3>
-        <time dateTime={`${task.date}T${task.dueTime}`}>
-          {!today && `${displayDate.format(new Date(`${task.date}T00:00:00Z`))}, `}{task.dueTime} · Toshkent
+        <h3>
+          {t(task.title)}
+          {strengthText}
+        </h3>
+        <time dateTime={`${task.date}T${task.dueTime}`} className="tabular-nums">
+          {!today && `${calendarDateFormat.format(new Date(`${task.date}T00:00:00Z`))}, `}{t(`${task.dueTime} · Toshkent`)}
         </time>
       </div>
-      {task.evidence ? <PatientRecord evidence={task.evidence} targets={targets} /> : (
-        today && task.status === 'pending' && (task.type === 'medication'
-          ? <MedicationForm taskId={task.id} />
-          : <PatientBpForm taskId={task.id} targets={targets} />)
+      {taskReadings(task).map((entry) => (
+        <PatientRecord key={entry.id} evidence={entry} targets={targets} isDemo={isDemo} />
+      ))}
+      {task.evidence ? (
+        today && task.type === 'vitals' && (
+          <details>
+            <summary>{t('Yana bir o‘lchov kiritish')}</summary>
+            <PatientBpForm key={task.evidence.id} taskId={task.id} targets={targets} isDemo={isDemo} priorReadings={priorReadings} />
+          </details>
+        )
+      ) : (
+        today && task.status === 'pending' && (
+          task.type === 'medication'
+            ? <PatientMedicationActions taskId={task.id} taskTitle={task.title} isDemo={isDemo} />
+            : <PatientBpForm taskId={task.id} targets={targets} isDemo={isDemo} priorReadings={priorReadings} />
+        )
       )}
-      {task.boxEvidence ? <PatientRecord evidence={task.boxEvidence} targets={targets} /> : (
-        today && task.type === 'medication' && <DorimosCheck taskId={task.id} available={boxStrengthKnown} />
+      {task.boxEvidence ? (
+        <>
+          <PatientRecord evidence={task.boxEvidence} targets={targets} isDemo={isDemo} />
+          {today && isBoxDeferred && (
+            <DorimosCheck taskId={task.id} available={taskBoxAvailable} isDemo={isDemo} deferred />
+          )}
+        </>
+      ) : (
+        today && task.type === 'medication' && (
+          <DorimosCheck taskId={task.id} available={taskBoxAvailable} isDemo={isDemo} />
+        )
       )}
     </li>
   );
 }
 
-export function PatientClinical({ view }: { view: ClinicalView }) {
+export function PatientClinical({
+  view,
+  isDemo = true,
+  patientBrief = null,
+  teachBackStatus = null,
+}: {
+  view: ClinicalView;
+  isDemo?: boolean;
+  patientBrief?: PatientClinicalBriefView | null;
+  teachBackStatus?: TeachBackStatus | null;
+}) {
+  const t = useT();
   const today = localDate.format(new Date());
   const todayTasks = view.tasks.filter((task) => task.date === today);
   const pastTasks = view.tasks.filter((task) => task.date < today && !task.lateReview && (task.evidence !== null || task.boxEvidence !== null));
@@ -244,60 +279,115 @@ export function PatientClinical({ view }: { view: ClinicalView }) {
   const boxStrengthKnown = view.plan?.medicationStrengthMg != null;
   const urgentSymptoms = view.urgentSymptoms ?? [];
 
+  const priorReadings: PriorBpReference[] = view.tasks
+    .flatMap((task) => taskReadings(task).reverse())
+    .flatMap(({ id, payload, createdAt }) => (
+      payload.kind === 'vitals' && payload.systolic !== null
+        ? [{ id, label: `${dateTimeFormat.format(new Date(createdAt))} · ${payload.systolic}/${payload.diastolic} mmHg` }]
+        : []
+    ));
+
+  // Group today's tasks by dueTime (Asia/Tashkent) while preserving task order
+  const timeGroups = new Map<string, ClinicalTask[]>();
+  for (const task of todayTasks) {
+    const existing = timeGroups.get(task.dueTime);
+    if (existing) existing.push(task);
+    else timeGroups.set(task.dueTime, [task]);
+  }
+  const hasMultipleTimes = timeGroups.size > 1;
+
   return (
     <div className="ledger">
       {view.caregiverAck && (
         <p className="notice" role="status">
-          {caregiverAckMessage(view.caregiverAck, 'patient')} ({displayTimestamp.format(new Date(view.caregiverAck.createdAt))}).
+          {t(caregiverAckMessage(view.caregiverAck, 'patient'))} ({dateTimeFormat.format(new Date(view.caregiverAck.createdAt))}).
         </p>
       )}
+
+      {patientBrief && (
+        <section aria-labelledby="patient-weekly-brief-heading" className="!border-[var(--ok)]/35 !bg-[var(--ok-bg)]/25">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="patient-weekly-brief-heading" className="flex items-center gap-2">
+              <ShieldCheck className="size-5 text-[var(--ok)]" aria-hidden="true" />
+              <span>{t('Shifokor tasdiqlagan 7 kunlik xulosa')}</span>
+            </h2>
+            <Badge variant="ok">{t('L4 · Tasdiqlandi')}</Badge>
+          </div>
+          <div className="mt-3 flex flex-col gap-2">
+            <p className="whitespace-pre-wrap text-sm text-foreground">{patientBrief.approvedReplyUz}</p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {t('Tasdiqlangan vaqt:')}{' '}<time dateTime={patientBrief.approvedAt}>{dateTimeFormat.format(new Date(patientBrief.approvedAt))}</time>{' '}{t('· Toshkent')}
+            </p>
+          </div>
+        </section>
+      )}
+
       <section>
-        <h2>Bugungi vazifalar</h2>
+        <h2>{t('Bugungi vazifalar')}</h2>
         {todayTasks.length ? (
-          <ul className={styles.tasks}>
-            {todayTasks.map((task) => (
-              <PatientTask
-                key={task.id}
-                task={task}
-                today
-                boxStrengthKnown={boxStrengthKnown}
-                targets={view.plan?.targets ?? null}
-              />
-            ))}
-          </ul>
-        ) : <p>Hozircha vazifa biriktirilmagan.</p>}
-      </section>
-      {view.plan && <PatientTeachBack plan={view.plan} />}
-      <section aria-labelledby="urgent-report-heading">
-        <h2 id="urgent-report-heading">Kutilmagan simptom yoki og‘riq</h2>
-        <details className={styles.disclosure}>
-          <summary>Shoshilinch simptom bildirish</summary>
-          <form className={styles.fields} action="/api/demo/symptom" method="post">
-            <label htmlFor="urgent-symptom-select">Belgi turi</label>
-            <select id="urgent-symptom-select" name="symptom" className={styles.field} required defaultValue="chest_pain">
-              {Object.entries(symptomLabels).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+          hasMultipleTimes ? (
+            <div className="mt-3 flex flex-col gap-4">
+              {Array.from(timeGroups.entries()).map(([dueTime, tasks]) => (
+                <div key={dueTime} className="rounded-[7.2px] border border-border bg-secondary/70 p-3.5">
+                  <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-primary tabular-nums">
+                    <Clock className="size-3.5" aria-hidden="true" />
+                    <span>{t(`${dueTime} · Toshkent`)}</span>
+                  </div>
+                  <ul className={styles.tasks}>
+                    {tasks.map((task) => (
+                      <PatientTask
+                        key={task.id}
+                        task={task}
+                        today
+                        boxStrengthKnown={boxStrengthKnown}
+                        targets={view.plan?.targets ?? null}
+                        isDemo={isDemo}
+                        priorReadings={priorReadings}
+                      />
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </select>
-            <label htmlFor="urgent-symptom-note">Qisqa izoh (ixtiyoriy)</label>
-            <input id="urgent-symptom-note" name="note" className={styles.field} maxLength={300} placeholder="Masalan: kechqurun boshlandi" />
-            <button className={styles.submit} type="submit">Shifokorga yuborish</button>
-          </form>
-        </details>
+            </div>
+          ) : (
+            <ul className={styles.tasks}>
+              {todayTasks.map((task) => (
+                <PatientTask
+                  key={task.id}
+                  task={task}
+                  today
+                  boxStrengthKnown={boxStrengthKnown}
+                  targets={view.plan?.targets ?? null}
+                  isDemo={isDemo}
+                  priorReadings={priorReadings}
+                />
+              ))}
+            </ul>
+          )
+        ) : (
+          <p>{t('Hozircha vazifa biriktirilmagan.')}</p>
+        )}
+      </section>
+
+      {view.plan && <PatientTeachBack plan={view.plan} initialStatus={teachBackStatus} />}
+
+      <section id="urgent-report-section" aria-labelledby="urgent-report-heading">
+        <h2 id="urgent-report-heading" className="!text-xl !leading-snug">{t('Kutilmagan simptom yoki og‘riq')}</h2>
+        <PatientUrgentSymptomForm isDemo={isDemo} />
         {urgentSymptoms.length > 0 && (
           <ul className={styles.tasks}>
             {urgentSymptoms.map((entry) => (
               <li key={entry.id} className={styles.task}>
                 <div className={styles.record}>
                   <p className={styles.recordTitle}>
-                    {symptomLabels[entry.symptom]} · L{entry.level}
+                    {t(symptomLabels[entry.symptom])} · L{entry.level}
                   </p>
                   {entry.note && <p>{entry.note}</p>}
-                  <p>{displayTimestamp.format(new Date(entry.createdAt))} · Toshkent</p>
+                  <p>{t(`${dateTimeFormat.format(new Date(entry.createdAt))} · Toshkent`)}</p>
                   {entry.review && (
                     <div className={styles.reply}>
                       <p className={styles.recordTitle}>
-                        {entry.review.decision === 'approved' ? 'Shifokor ko‘rib chiqdi' : 'Shifokor qayta ko‘rik so‘radi'}
+                        {entry.review.decision === 'approved' ? t('Shifokor ko‘rib chiqdi') : t('Shifokor qayta ko‘rik so‘radi')}
                       </p>
                       <p className={styles.replyText}>{entry.review.reply}</p>
                     </div>
@@ -308,12 +398,13 @@ export function PatientClinical({ view }: { view: ClinicalView }) {
           </ul>
         )}
       </section>
+
       {[
-        { title: 'Eski qaydlarga yangi javoblar', tasks: lateReplies },
-        { title: 'Oldingi qaydlar', tasks: pastTasks },
+        { title: t('Eski qaydlarga yangi javoblar'), tasks: lateReplies },
+        { title: t('Oldingi qaydlar'), tasks: pastTasks },
       ].filter(({ tasks }) => tasks.length > 0).map(({ title, tasks }) => (
-        <section key={title} aria-label={title}>
-          <h2>{title}</h2>
+        <section key={title} aria-label={t(title)}>
+          <h2>{t(title)}</h2>
           <ul className={styles.tasks}>
             {tasks.map((task) => (
               <PatientTask
@@ -322,6 +413,8 @@ export function PatientClinical({ view }: { view: ClinicalView }) {
                 today={false}
                 boxStrengthKnown={boxStrengthKnown}
                 targets={view.plan?.targets ?? null}
+                isDemo={isDemo}
+                priorReadings={priorReadings}
               />
             ))}
           </ul>

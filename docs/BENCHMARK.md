@@ -12,7 +12,7 @@ DoriMos’ning alohida Cloudflare oqimi tiniq sintetik quti uchun Clairic Flash 
 
 ## Cloudflare Clef va Clairic Flash
 
-22-noyabr 2026 (MYT) · ajratilgan integratsiya muhitidagi `scripts/dorimos-benchmark.ts` · repodagi 10 ta sintetik quti. Clef sifatni tekshirdi, Clairic Flash o‘qilgan maydonlarni qaytardi. Zaxira provayderi o‘chirilgan edi.
+22-noyabr 2026 (MYT) · ajratilgan integratsiya muhitidagi `scripts/dorimos-benchmark.mts` · repodagi 10 ta sintetik quti. Clef sifatni tekshirdi, Clairic Flash o‘qilgan maydonlarni qaytardi. Zaxira provayderi o‘chirilgan edi.
 
 - Kutilgan natija 10 ta namunadan 7 tasida olindi. To‘rtta o‘qiladigan qutida nom/birlik/kuch mos keldi. Uchta o‘qilmaydigan namuna to‘g‘ri qayta olishga yuborildi.
 - Burchak ostidagi 5 mg, past yorug‘likdagi 5 mg va 20 mg namunalarida ishonch yetarli bo‘lmadi. Tizim ularni qayta olishga yubordi. Bitta so‘rovning vaqti 0,26–1,76 soniya oralig‘ida bo‘ldi. Bu bir martalik sintetik to‘plam natijasi.
@@ -87,7 +87,7 @@ O‘qiladigan 7 ta rasmning barchasida nom, kuch va birlik to‘g‘ri ajratildi
 
 Oldingi ishga tushirishda zaxira modelga vaqt ajratilmaganida 20 mg namuna 12.004 soniyada `manual/timeout` qaytardi. O‘sha ishga tushirishda Hydrogen 5 ta yozuvni, Flash-Lite 1 ta yozuvni o‘qigan. Yangilangan oqimda umumiy 12 soniyaning oxirgi 4 soniyasi zaxira model uchun ajratilgan.
 
-Ilova tasdiqlanmagan OCR natijasini dalilga aylantirmaydi. Bemor tasdiqlagan mos kelmaslik qizil bayroq chiqaradi. Xizmatdan javob kelmasa, bemor quti tekshirilmaganini L0 qilib qayd eta oladi. [Fixture manifesti](../src/lib/dorimos-samples.ts) · [Benchmark buyrug‘i](../scripts/dorimos-benchmark.ts) · [Interactions v1](https://aistudio.google.com/api-reference/interactions-api/create-interaction.md?api-version=v1) · [Decisions](https://aistudio.google.com/docs/decisions-api.md)
+Ilova tasdiqlanmagan OCR natijasini dalilga aylantirmaydi. Bemor tasdiqlagan mos kelmaslik qizil bayroq chiqaradi. Xizmatdan javob kelmasa, bemor quti tekshirilmaganini L0 qilib qayd eta oladi. [Fixture manifesti](../src/lib/dorimos-samples.ts) · [Benchmark buyrug‘i](../scripts/dorimos-benchmark.mts) · [Interactions v1](https://aistudio.google.com/api-reference/interactions-api/create-interaction.md?api-version=v1) · [Decisions](https://aistudio.google.com/docs/decisions-api.md)
 
 ## Android animatsiyalari
 
@@ -114,7 +114,7 @@ Chromiumga ommaviy CDC WebM klipidan tayyorlangan 360×568 Y4M fayli aylanib tur
 
 21-noyabr 2026 · Chromium, 360×800 · repodagi 8,792 soniyalik ommaviy CDC klipi. MediaPipe ikkita to‘liq siklni qaytardi. 1,2–4,2 s oralig‘idagi siklning minimumi 94°, 5,3–8,5 s oralig‘idagisi 88°. Tugmadan jadvalgacha 59 405 ms kuzatildi. Oldingi mahalliy sinovlar va hozirgi yuklama ostidagi o‘lchov bir xil tezlikni va’da qilishga yetarli emas.
 
-Gemini `gemini-3.5-flash-lite` shu klipni MediaPipe raqamlarisiz tahlil qildi va taxminan 2 s va 6 s da o‘tirish kuzatilganini qaytardi. Interfeys ikki modelning ikkita tugallangan sikl sanaganini ko‘rsatdi. Gemini tugmasidan tekshirilgan javobgacha 11 740 ms. Bu bir klipdagi moslik, boshqa odamlar va kamera sharoitlarida aniqlik o‘lchanmagan. [Mashq rejasi](V2_PLAN.md) · [Sinov](../tests/e2e/exercise-preview.spec.ts)
+Gemini `gemini-3.5-flash-lite` shu klipni MediaPipe raqamlarisiz tahlil qildi va taxminan 2 s va 6 s da o‘tirish kuzatilganini qaytardi. Interfeys ikki modelning ikkita tugallangan sikl sanaganini ko‘rsatdi. Gemini tugmasidan tekshirilgan javobgacha 11 740 ms. Bu bir klipdagi moslik, boshqa odamlar va kamera sharoitlarida aniqlik o‘lchanmagan. [Sinov](../tests/e2e/exercise-preview.spec.ts)
 
 Yakuniy CSS tuzatishidan keyin ayni 360×800 Chromium oqimi boshidan oxirigacha o‘tdi. Ikki CV sikli va Gemini vaqtlari aynan takrorlandi. Bu urinishda CV 58 578 ms, Gemini 18 752 ms oldi. Sahifa 360 px eniga sig‘di. Mashq tahlili endpointi foydalanuvchi videosi maydonini HTTP 400 bilan rad etdi.
 
@@ -165,3 +165,32 @@ Lokal `exp/mashq-ishonchliligi` filialida haqiqiy Gemini brauzer sinovi zaxira `
 21-noyabr 2026 (MYT) · lokal production build · Chromium 360×800. MediaPipe ommaviy CDC klipida 2 to‘liq va 0 chala sikl ko‘rsatdi. Haqiqiy `baidu/ernie-5.5-flash-preview:free` bu natijani 1 894 ms da izohladi. Video modeli sinov javobida 2 s va 6 s kuzatilganda, Baidu haqiqiy API orqali moslikni 2 412 ms da izohladi. Vaqtlar tugma bosilgach server javobini kutishdan boshlab o‘lchandi. Brauzer yuborgan JSON faqat izoh toifasini o‘z ichiga oldi.
 
 Shu akkaunt bilan jonli OpenRouter video so‘rovlari Nemotron va Gemma 4 26B uchun HTTP 402 qaytardi. Xizmat video kirishi uchun kamida 1 AQSh dollari balans talab qildi. Baidu matn so‘rovlari HTTP 200 qaytardi.
+
+### M5/M6 Yakuniy `final` Tekshiruvlari va `/tg` Vizual QA (2026-11-26)
+
+2026-11-26 23:40 MYT · izolyatsiyalangan `shifohalqa-final` (`byswnhfcqxjvnallggxj`, `SHIFO_ENV_ID=final-preview`) va mahalliy build muhitida ketma-ket o‘lchangan tekshiruv natijalari:
+
+| Tekshiruv to‘plami | Natija | O‘lchangan vaqt |
+|---|---|---|
+| `npm run verify` (`typegen` + `tsc --noEmit` + `eslint .` + `vitest` + `next build`) | `35` fayl / `313` unit test o‘tdi; `eslint` va `next build` toza | `42 s` |
+| `uv run --project services/telegram_bot --locked --no-sync pytest services/telegram_bot/tests` | `24 passed` (`test_app.py` + `test_worker.py`) | `6 s` (`4.77 s` pytest) |
+| `SHIFO_E2E_DATABASE_URL="$DATABASE_URL" SHIFO_ENV_ID=final-preview npm run e2e` | `33 passed`, `1 skipped` (`dorimos-live`), `0` xato (`OfflineTelegramSession` mock transport bilan) | `219 s` (`3.6 m`) |
+| `cd android && ./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL` (`lint`, unit testlar va `androidTest` kompilatsiyasi toza; wireless telefon ulanmagan) | `20 s` (`19 s` Gradle) |
+
+- **Playwright E2E ichidagi real MediaPipe / brauzer o‘lchovlari (2026-11-26 run):**
+  - `MediaPipe CDC sample` (`exercise.spec.ts`): **`11 753 ms`**, `109` kadr, ishonch `0.857`, eng kichik burchak `89.8°`, **`2` to‘liq, `0` chala**.
+  - `MediaPipe empty scene`: **`4 052 ms`**, `6` GET so‘rov, media yuklashsiz.
+  - `Browser judge journey` (`rehabilitation.spec.ts`): **`25 217 ms`** (avtomatlashtirilgan sintetik demo).
+- **`/tg` Mini App `360×800` Light va Dark Visual QA (Chromium + mock `window.Telegram.WebApp`):**
+  - Barcha 4 bo‘limda (`Bugun`, `Mashq`, `Hisobot`, `Maxfiylik`) ham Light (`rgb(255, 255, 255)` / `rgb(0, 0, 0)`), ham Dark (`rgb(10, 10, 11)` / `rgb(255, 255, 255)`) rejimlarda `scrollWidth === clientWidth === 360` (`0` gorizontal overflow), `0` konsol xatosi va `0` `>=400` tarmoq xatosi tasdiqlandi.
+- **Ochiq qolgan real-qurilma o‘lchovlari:** real Telegram ilovasida jonli preview webhook sinovi va Android ilovada interaktiv Story 1 / Story 2 UI sinovi qurilma sinovi qayta yoqilganda bajariladi (`Full` vs `Heavy` yozilgan klip o‘lchovi quyida qo‘shildi).
+
+### Jismoniy Samsung SM-S928B (`Android 17`) va Jonli `shifohalqa-final.vercel.app` Tekshiruvi (2026-11-27)
+
+2026-11-27 (MYT) · wireless ADB orqali ulangan real **Samsung Galaxy S24 Ultra (`SM_S928B`, Android 17)** qurilmasida `ExerciseRecordedVideoTest` instrumentatsiya to‘plami hamda Vercel Production (`https://shifohalqa-final.vercel.app`, `SHIFO_ENV_ID=final-preview`, Supabase `byswnhfcqxjvnallggxj`) jonli HTTP tekshiruvi:
+
+- **Android `ExerciseRecordedVideoTest` (`adb shell am instrument -w -e class uz.shifohalqa.android.ExerciseRecordedVideoTest uz.shifohalqa.android.demo.test/androidx.test.runner.AndroidJUnitRunner` → `OK (2 tests)`, jami `34.621 s`):**
+  - **`PoseModelMode.Full` (8,8 s ommaviy CDC klipi):** **`16 549 ms`**, `88` tahlil qilingan kadr, **`2` to‘liq / `0` chala** takror, eng kichik burchak **`88.2°`** (sikllar: `88.20°` va `90.32°`), ishonch **`0.930`**, o‘rtacha sikl **`2.94 s`**, gavda egilishi maks **`20.3°`**.
+  - **`PoseModelMode.Heavy` (xuddi o‘sha klip):** **`17 940 ms`**, `88` tahlil qilingan kadr, **`2` to‘liq / `0` chala** takror, eng kichik burchak **`93.1°`** (sikllar: `95.51°` va `93.12°`), ishonch **`0.946`**, o‘rtacha sikl **`3.25 s`**, gavda egilishi maks **`22.9°`**.
+- **Jonli Vercel (`https://shifohalqa-final.vercel.app`) & Railway HTTP smoke:** `GET /` (`200`), `GET /tg` (`200`), `GET /api/auth/session` (`200`), `POST /api/telegram/auth` (demo) → `tgm1` scoped Bearer token bilan `GET /api/clinical/view` (`200`), `POST /api/mobile/v1/login` (`anvar@demo.shifohalqa.uz`) → `GET /api/mobile/v1/today` (`200`, `isDemo=false`, ichki shifokor qaydlari sizdirilmadi), Railway `https://telegram-worker-production-9a286c7e.up.railway.app/healthz` (`{"ok": true}`), `@muhyo_uzhackbot` webhook (`pending: 0, err: None`), muzlatilgan `https://shifohalqa.vercel.app` (`200`).
+- **To‘xtatib turilgan / tashqi qolgan qadamlar:** telefonda interaktiv Story 1 / Story 2 UI yurishi (egasi so‘roviga ko‘ra vaqtincha to‘xtatildi), Railway bot muhitida `TELEGRAM_BOT_SERVICE_SECRET` + `TELEGRAM_API_BASE_URL` ni yangilash va real Telegram mijozida jonli tugma bosish sinovi.

@@ -15,15 +15,16 @@ import type {
   UrgentSymptomView,
 } from '@/lib/clinical-types';
 import { formatBoxLabel } from '@/lib/dorimos-contract';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DoctorFollowupAckForm } from './doctor-followup-ack-form';
+import { DoctorPlanForm } from './doctor-plan-form';
 import { DoctorQueueFilter } from './doctor-queue-filter';
 import { DoctorReviewForm } from './doctor-review-form';
 import styles from './doctor-clinical.module.css';
+import { getT } from '@/lib/i18n/server';
+import { dateTimeFormat } from '@/lib/format';
 
-const tashkentTime = new Intl.DateTimeFormat('uz-UZ', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Tashkent',
-});
 const tashkentDate = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Tashkent' });
 
 const missedReasons: Record<MissedReason, string> = {
@@ -40,90 +41,72 @@ const symptomLabels: Record<UrgentSymptomType, string> = {
   severe_headache: 'Kuchli bosh og‘rig‘i',
 };
 
-const pressureFields = [
-  { name: 'warnSystolic', label: 'Sistolik kuzatuv chegarasi', value: 135 },
-  { name: 'warnDiastolic', label: 'Diastolik kuzatuv chegarasi', value: 85 },
-  { name: 'maxSystolic', label: 'Sistolik yuqori chegara', value: 150 },
-  { name: 'maxDiastolic', label: 'Diastolik yuqori chegara', value: 95 },
-] as const;
+const unitDisplay: Record<string, string> = {
+  mg: 'mg',
+  mcg: 'mkg',
+  g: 'g',
+  iu: 'IU',
+};
 
-function LocalTime({ value }: { value: string }) {
-  return <time dateTime={value}>{tashkentTime.format(new Date(value))} · Toshkent</time>;
+async function LocalTime({ value }: { value: string }) {
+  const t = await getT();
+  return <time dateTime={value}>{t(`${dateTimeFormat.format(new Date(value))} · Toshkent`)}</time>;
 }
 
-function PlanAssignment({ patientName }: { patientName: string }) {
+async function PlanSummary({ plan }: { plan: PlanInput }) {
+  const t = await getT();
+  const { targets } = plan;
+  const medications = plan.medications && plan.medications.length > 0
+    ? plan.medications
+    : [{
+        name: plan.medicationName,
+        strength: plan.medicationStrengthMg,
+        strengthUnit: plan.medicationStrengthUnit ?? 'mg',
+        times: [plan.medicationTime],
+      }];
+
   return (
-    <section className={styles.panel} aria-labelledby="plan-heading">
-      <h2 id="plan-heading">Uy rejasini biriktirish</h2>
-      <p className={styles.hint} id="plan-hint">
-        {patientName} uchun demo reja. Namuna qiymatlarini biriktirishdan oldin tahrirlash mumkin.
-      </p>
-      <form
-        className={styles.form}
-        method="post"
-        action="/api/demo/plan"
-        aria-labelledby="plan-heading"
-        aria-describedby="plan-hint"
-      >
-        <div className={styles.field}>
-          <label htmlFor="medication-name">Dori nomi</label>
-          <input id="medication-name" name="medicationName" defaultValue="Namuna dori" maxLength={80}
-            pattern={String.raw`.*\p{L}.*`} title="Dori nomida kamida bitta harf bo‘lsin." required />
-        </div>
-        <div className={styles.pair}>
-          <div className={styles.field}>
-            <label htmlFor="medication-strength">Qutida yozilgan kuch (mg)</label>
-            <input id="medication-strength" name="medicationStrengthMg" type="number"
-              min="0.001" max="999999.999" step="0.001" defaultValue={5} required />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="medication-time">Dori vaqti</label>
-            <input id="medication-time" name="medicationTime" type="time" defaultValue="08:00" required />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="vitals-time">Bosim o‘lchash vaqti</label>
-            <input id="vitals-time" name="vitalsTime" type="time" defaultValue="09:00" required />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="daily-step-goal">Kunlik qadam maqsadi</label>
-            <input id="daily-step-goal" name="dailyStepGoal" type="number" min={100} max={50000} defaultValue={3000} required />
-          </div>
-        </div>
-        <fieldset className={styles.thresholds}>
-          <legend>Bosim chegaralari (mmHg)</legend>
-          <div className={styles.pair}>
-            {pressureFields.map(({ name, label, value }) => (
-              <div className={styles.field} key={name}>
-                <label htmlFor={name}>{label}</label>
-                <input id={name} name={name} type="number" min={1} max={999} defaultValue={value} required />
+    <section aria-labelledby="plan-heading">
+      <Card className="border border-border bg-card">
+        <CardHeader>
+          <CardTitle className="text-xl font-medium">
+            <h2 id="plan-heading" className="text-inherit font-inherit leading-inherit">
+              {t('Biriktirilgan reja')}
+            </h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className={styles.metadata}>
+            {medications.map((med, index) => (
+              <div key={`${med.name}-${index}`}>
+                <dt>{medications.length > 1 ? t(`${index + 1}-dori`) : t('Dori')}</dt>
+                <dd>
+                  {med.name} · {med.times.join(', ')}
+                  {med.strength !== null ? ` (${med.strength} ${unitDisplay[med.strengthUnit] ?? med.strengthUnit})` : ''}
+                </dd>
               </div>
             ))}
-          </div>
-        </fieldset>
-        <label className={styles.checkbox}>
-          <input name="supplyFollowUp" type="checkbox" value="yes" defaultChecked />
-          <span>«Dori tugadi» xabarini tekshiruv navbatiga chiqarish</span>
-        </label>
-        <button className={styles.submit} type="submit">Rejani biriktirish</button>
-      </form>
-    </section>
-  );
-}
-
-function PlanSummary({ plan }: { plan: PlanInput }) {
-  const { targets } = plan;
-  return (
-    <section className={styles.panel} aria-labelledby="plan-heading">
-      <h2 id="plan-heading">Biriktirilgan reja</h2>
-      <dl className={styles.metadata}>
-        <div><dt>Dori</dt><dd>{plan.medicationName} · {plan.medicationTime}</dd></div>
-        <div><dt>Quti kuchi</dt><dd>{plan.medicationStrengthMg === null ? 'Ko‘rsatilmagan' : `${plan.medicationStrengthMg} mg`}</dd></div>
-        <div><dt>Bosim o‘lchash vaqti</dt><dd>{plan.vitalsTime} · Toshkent</dd></div>
-        <div><dt>Kuzatuv chegarasi</dt><dd>{targets.warnSystolic}/{targets.warnDiastolic} mmHg</dd></div>
-        <div><dt>Yuqori chegara</dt><dd>{targets.maxSystolic}/{targets.maxDiastolic} mmHg</dd></div>
-        <div><dt>Kunlik qadam maqsadi</dt><dd>{plan.dailyStepGoal ?? 3000} qadam</dd></div>
-        <div><dt>«Dori tugadi» bo‘yicha navbat</dt><dd>{plan.supplyFollowUp ? 'Yoqilgan' : 'O‘chirilgan'}</dd></div>
-      </dl>
+            {medications.length === 1 && (
+              <div>
+                <dt>{t('Quti kuchi')}</dt>
+                <dd>
+                  {plan.medicationStrengthMg === null
+                    ? t('Ko‘rsatilmagan')
+                    : `${plan.medicationStrengthMg} ${unitDisplay[plan.medicationStrengthUnit ?? 'mg'] ?? 'mg'}`}
+                </dd>
+              </div>
+            )}
+            <div><dt>{t('Bosim o‘lchash vaqti')}</dt><dd>{t(`${plan.vitalsTime} · Toshkent`)}</dd></div>
+            <div><dt>{t('Kuzatuv chegarasi')}</dt><dd>{t(`${targets.warnSystolic}/${targets.warnDiastolic} mmHg`)}</dd></div>
+            <div><dt>{t('Yuqori chegara')}</dt><dd>{t(`${targets.maxSystolic}/${targets.maxDiastolic} mmHg`)}</dd></div>
+            {targets.minSystolic !== undefined && targets.minDiastolic !== undefined && (
+              <div><dt>{t('Past chegara')}</dt><dd>{t(`${targets.minSystolic}/${targets.minDiastolic} mmHg`)}</dd></div>
+            )}
+            <div><dt>{t('Kunlik qadam maqsadi')}</dt><dd>{t(`${plan.dailyStepGoal ?? 3000} qadam`)}</dd></div>
+            <div><dt>{t('«Dori tugadi» bo‘yicha navbat')}</dt><dd>{plan.supplyFollowUp ? t('Yoqilgan') : t('O‘chirilgan')}</dd></div>
+          </dl>
+        </CardContent>
+      </Card>
     </section>
   );
 }
@@ -131,26 +114,39 @@ function PlanSummary({ plan }: { plan: PlanInput }) {
 function flagTitle({ ruleKey, evidence: { payload } }: ClinicalFlag) {
   if (ruleKey === 'medication_box_mismatch') return 'Dori qutisi rejaga mos kelmadi';
   if (ruleKey === 'chest_pain') return 'Ko‘krak og‘rig‘i bildirildi';
+  if (ruleKey === 'bp_low') return 'Qon bosimi past chegaradan tushdi';
+  if (ruleKey === 'medication_side_effects') return 'Nojo‘ya ta’sir sababli dori ichilmadi';
   if (ruleKey === 'medication_missed_consecutive_days') return 'Ikki reja kunida dori qoldirildi';
   if (payload.kind === 'medication') return payload.status === 'missed' ? missedReasons[payload.reason] : 'Dori qaydi';
   return 'Bosim reja chegarasiga yetdi';
 }
 
-function FlagDetails({ flag }: { flag: ClinicalFlag }) {
+async function FlagDetails({ flag }: { flag: ClinicalFlag }) {
+  const t = await getT();
   const { evidence } = flag;
-  const box = evidence.payload.kind === 'medication_box' && evidence.payload.result !== 'manual' ? evidence.payload : null;
+  const box = evidence.payload.kind === 'medication_box' && evidence.payload.result !== 'manual' && evidence.payload.result !== 'deferred'
+    ? evidence.payload
+    : null;
   return (
     <dl className={styles.metadata}>
-      <div><dt>AI rejimi</dt><dd>{evidence.aiMode === 'live' ? 'Jonli tahlil (live)'
-        : evidence.aiMode === 'manual' ? 'Qo‘lda (manual)' : 'AI ishlatilmagan (none)'}</dd></div>
+      <div>
+        <dt>{t('AI rejimi')}</dt>
+        <dd>
+          {evidence.aiMode === 'live'
+            ? t('Jonli tahlil (live)')
+            : evidence.aiMode === 'manual'
+              ? t('Qo‘lda (manual)')
+              : t('AI ishlatilmagan (none)')}
+        </dd>
+      </div>
       {box && (
         <>
-          <div><dt>Ajratish modeli</dt><dd>{box.reading.model}</dd></div>
-          <div><dt>Sifat modeli</dt><dd>{box.reading.decisionModel} · {Math.round(box.reading.confidence * 100)}%</dd></div>
+          <div><dt>{t('Ajratish modeli')}</dt><dd>{box.reading.model}</dd></div>
+          <div><dt>{t('Sifat modeli')}</dt><dd>{box.reading.decisionModel} · {Math.round(box.reading.confidence * 100)}%</dd></div>
         </>
       )}
-      <div><dt>Dalil ID</dt><dd><code>{evidence.id}</code></dd></div>
-      <div><dt>Bayroq ID</dt><dd><code>{flag.id}</code></dd></div>
+      <div><dt>{t('Dalil ID')}</dt><dd><code>{evidence.id}</code></dd></div>
+      <div><dt>{t('Bayroq ID')}</dt><dd><code>{flag.id}</code></dd></div>
     </dl>
   );
 }
@@ -175,7 +171,18 @@ function formatFollowup(
   }
 }
 
-function QueueEntry({ flag, targets }: { flag: ClinicalFlag; targets: BloodPressureTargets | null }) {
+async function QueueEntry({
+  flag,
+  targets,
+  isDemo,
+  patientId,
+}: {
+  flag: ClinicalFlag;
+  targets: BloodPressureTargets | null;
+  isDemo: boolean;
+  patientId: string | null;
+}) {
+  const t = await getT();
   const { evidence: { createdAt, level, payload, review, followups }, color, metric, ruleKey, threshold } = flag;
   const titleId = `flag-title-${flag.id}`;
   const headingId = `review-${flag.id}`;
@@ -187,45 +194,47 @@ function QueueEntry({ flag, targets }: { flag: ClinicalFlag; targets: BloodPress
       : styles.warnItem;
 
   return (
-    <li className={`${styles.queueItem} ${severityClass}`}>
+    <li id={`record-${flag.id}`} className={`${styles.queueItem} ${severityClass}`}>
       <article aria-labelledby={titleId}>
         <p className={styles.queueMeta}>
           {review ? (
-            <span>{review.decision === 'approved' ? 'Tasdiqlandi' : 'Qayta o‘lchash so‘raldi'}</span>
+            <Badge variant="ok">{review.decision === 'approved' ? t('Tasdiqlandi') : t('Qayta o‘lchash so‘raldi')}</Badge>
           ) : (
             <span className={color === 'red' ? styles.urgent : styles.followup}>
               <span className={styles.marker} aria-hidden="true" />
-              {color === 'red' ? 'Tez ko‘rib chiqish' : 'Tekshirish'}
+              {color === 'red' ? t('Tez ko‘rib chiqish') : t('Tekshirish')}
             </span>
           )}
           <LocalTime value={createdAt} />
         </p>
-        <h3 id={titleId}>{flagTitle(flag)}</h3>
+        <h3 id={titleId}>{t(flagTitle(flag))}</h3>
         {payload.kind === 'vitals' && payload.systolic !== null && payload.diastolic !== null && (
-          <p className={styles.reading}>{payload.systolic}/{payload.diastolic} mmHg</p>
+          <p className={styles.reading}>{t(`${payload.systolic}/${payload.diastolic} mmHg`)}</p>
         )}
         {payload.kind === 'medication' && payload.status === 'missed' && ruleKey === 'medication_missed_consecutive_days' && (
-          <p>{missedReasons[payload.reason]}</p>
+          <p>{t(missedReasons[payload.reason])}</p>
         )}
-        {payload.kind === 'medication_box' && payload.result !== 'manual' && (
+        {payload.kind === 'medication_box' && payload.result !== 'manual' && payload.result !== 'deferred' && (
           <>
-            <p>Qutidan o‘qildi · {formatBoxLabel(payload.reading.label)}</p>
-            <p>Rejada · {formatBoxLabel(payload.expected)}</p>
+            <p>{t(`Qutidan o‘qildi · ${formatBoxLabel(payload.reading.label)}`)}</p>
+            <p>{t(`Rejada · ${formatBoxLabel(payload.expected)}`)}</p>
           </>
         )}
         <p className={styles.evidenceLine}>
           {payload.kind === 'medication_box'
-            ? (payload.result !== 'manual' && payload.sampleId === 'camera_photo'
-              ? 'Kamera rasmi · bemor tasdiqlagan OCR'
-              : 'Sintetik quti · bemor tasdiqlagan OCR')
-            : 'Bemor kiritgan qayd'} · L{level}
+            ? (payload.result !== 'manual' && payload.result !== 'deferred' && payload.sampleId === 'camera_photo'
+              ? t('Kamera rasmi · bemor tasdiqlagan OCR')
+              : t('Sintetik quti · bemor tasdiqlagan OCR'))
+            : t('Bemor kiritgan qayd')} · L{level}
         </p>
         {threshold !== undefined && metric && (
-          <p className={styles.evidenceLine}>Rejadagi {metric === 'systolic' ? 'sistolik' : 'diastolik'} chegara · {threshold} mmHg</p>
+          <p className={styles.evidenceLine}>
+            {t(`Rejadagi ${metric === 'systolic' ? 'sistolik' : 'diastolik'} chegara · ${threshold} mmHg`)}
+          </p>
         )}
         {followups && followups.length > 0 && (
           <div className={styles.reviewed}>
-            <h4>Bemordan keyingi holat</h4>
+            <h4>{t('Bemordan keyingi holat')}</h4>
             {followups.map((item) => {
               const detail = formatFollowup(item, targets);
               const showDetailPill = Boolean(
@@ -236,19 +245,19 @@ function QueueEntry({ flag, targets }: { flag: ClinicalFlag; targets: BloodPress
               );
               return (
                 <p key={item.id}>
-                  {detail.text} · <LocalTime value={item.createdAt} />
+                  {t(detail.text)} · <LocalTime value={item.createdAt} />
                   {showDetailPill && detail.tone && detail.labelUz && (
                     <>
                       {' '}
                       <span className={`status-pill ${detail.tone === 'urgent' ? 'status-urgent' : detail.tone === 'warn' ? 'status-warn' : 'status-ok'}`}>
-                        {detail.labelUz}
+                        {t(detail.labelUz)}
                       </span>
                     </>
                   )}
                   {item.acknowledgedAt && (
                     <>
                       {' '}
-                      <span className="status-pill status-ok">Shifokor ko‘rdi</span>
+                      <span className="status-pill status-ok">{t('Shifokor ko‘rdi')}</span>
                     </>
                   )}
                 </p>
@@ -258,12 +267,12 @@ function QueueEntry({ flag, targets }: { flag: ClinicalFlag; targets: BloodPress
         )}
         <details>
           <summary id={headingId} className={styles.disclosure}>
-            {review ? 'Qayd tafsilotlari' : 'Ko‘rib chiqish'}
+            {review ? t('Qayd tafsilotlari') : t('Ko‘rib chiqish')}
           </summary>
           <FlagDetails flag={flag} />
           {review ? (
             <div className={styles.reviewed}>
-              <h4>Bemorga yuborilgan javob</h4>
+              <h4>{t('Bemorga yuborilgan javob')}</h4>
               <p>{review.reply}</p>
               <LocalTime value={review.reviewedAt} />
             </div>
@@ -275,6 +284,8 @@ function QueueEntry({ flag, targets }: { flag: ClinicalFlag; targets: BloodPress
               ruleKey={ruleKey}
               headingId={headingId}
               titleId={titleId}
+              isDemo={isDemo}
+              patientId={patientId}
             />
           )}
         </details>
@@ -283,34 +294,43 @@ function QueueEntry({ flag, targets }: { flag: ClinicalFlag; targets: BloodPress
   );
 }
 
-function UrgentSymptomEntry({ entry }: { entry: UrgentSymptomView }) {
+async function UrgentSymptomEntry({
+  entry,
+  isDemo,
+  patientId,
+}: {
+  entry: UrgentSymptomView;
+  isDemo: boolean;
+  patientId: string | null;
+}) {
+  const t = await getT();
   const titleId = `symptom-title-${entry.id}`;
   const headingId = `symptom-review-${entry.id}`;
   const severityClass = entry.review ? styles.reviewedItem : styles.urgentItem;
 
   return (
-    <li className={`${styles.queueItem} ${severityClass}`}>
+    <li id={`record-${entry.id}`} className={`${styles.queueItem} ${severityClass}`}>
       <article aria-labelledby={titleId}>
         <p className={styles.queueMeta}>
           {entry.review ? (
-            <span>{entry.review.decision === 'approved' ? 'Tasdiqlandi' : 'Qayta ko‘rik so‘raldi'}</span>
+            <Badge variant="ok">{entry.review.decision === 'approved' ? t('Tasdiqlandi') : t('Qayta ko‘rik so‘raldi')}</Badge>
           ) : (
             <span className={styles.urgent}>
               <span className={styles.marker} aria-hidden="true" />
-              Shoshilinch simptom
+              {t('Shoshilinch simptom')}
             </span>
           )}
           <LocalTime value={entry.createdAt} />
         </p>
-        <h3 id={titleId}>{symptomLabels[entry.symptom]} · L{entry.level}</h3>
+        <h3 id={titleId}>{t(symptomLabels[entry.symptom])} · L{entry.level}</h3>
         {entry.note && <p>{entry.note}</p>}
         <details>
           <summary id={headingId} className={styles.disclosure}>
-            {entry.review ? 'Qayd tafsilotlari' : 'Ko‘rib chiqish'}
+            {entry.review ? t('Qayd tafsilotlari') : t('Ko‘rib chiqish')}
           </summary>
           {entry.review ? (
             <div className={styles.reviewed}>
-              <h4>Bemorga yuborilgan javob</h4>
+              <h4>{t('Bemorga yuborilgan javob')}</h4>
               <p>{entry.review.reply}</p>
               <LocalTime value={entry.review.reviewedAt} />
             </div>
@@ -322,6 +342,8 @@ function UrgentSymptomEntry({ entry }: { entry: UrgentSymptomView }) {
               ruleKey={entry.symptom === 'chest_pain' ? 'chest_pain' : 'urgent_symptom'}
               headingId={headingId}
               titleId={titleId}
+              isDemo={isDemo}
+              patientId={patientId}
             />
           )}
         </details>
@@ -330,29 +352,48 @@ function UrgentSymptomEntry({ entry }: { entry: UrgentSymptomView }) {
   );
 }
 
-export function DoctorClinical({ view, patientName }: { view: ClinicalView; patientName: string }) {
+export async function DoctorClinical({
+  view,
+  patientName,
+  isDemo = true,
+  patientId = null,
+}: {
+  view: ClinicalView;
+  patientName: string;
+  isDemo?: boolean;
+  patientId?: string | null;
+}) {
+  const t = await getT();
   const openFlags = view.flags.filter(({ evidence }) => evidence.review === null);
   const reviewedFlags = view.flags.filter(({ evidence }) => evidence.review !== null);
   const urgentSymptoms = view.urgentSymptoms ?? [];
   const openSymptoms = urgentSymptoms.filter(({ review }) => review === null);
   const reviewedSymptoms = urgentSymptoms.filter(({ review }) => review !== null);
-  const { followupEscalations } = countOpenClinicalAttention({ view });
+  const { followupEscalations, silentDays } = countOpenClinicalAttention({ view });
   const today = tashkentDate.format(new Date());
   const waitingForEvidence = view.plan && !view.tasks.some(({ date, evidence }) => date === today && evidence !== null);
 
   return (
     <div className={`${styles.dashboard} ${view.plan ? styles.assigned : ''}`}>
-      {!view.plan && <PlanAssignment patientName={patientName} />}
+      {!view.plan && <DoctorPlanForm patientName={patientName} patientId={patientId} isDemo={isDemo} />}
       <div>
         {view.caregiverAck && (
           <p className="notice" role="status">
-            {caregiverAckMessage(view.caregiverAck, 'doctor')} (<LocalTime value={view.caregiverAck.createdAt} />).
+            {t(caregiverAckMessage(view.caregiverAck, 'doctor'))} (<LocalTime value={view.caregiverAck.createdAt} />).
           </p>
+        )}
+        {silentDays !== null && (
+          <section className={styles.panel} aria-labelledby="silent-patient-heading">
+            <h2 id="silent-patient-heading">{t(`Bemor ${silentDays} kundan beri javob bermayapti`)}</h2>
+            <p className={styles.hint}>
+              {t('Shu kunlarda dori, bosim, mashq yoki simptom bo‘yicha qayd kelmadi. Bemor yoki yaqini bilan bog‘laning. Ogohlantirish bemor birinchi qaydni yuborganda yopiladi.')}
+            </p>
+          </section>
         )}
         {followupEscalations.length > 0 && (
           <section className={styles.panel} aria-labelledby="followup-alerts-heading">
-            <h2 id="followup-alerts-heading">Qayta aloqa va nazorat ({followupEscalations.length})</h2>
-            <p className={styles.hint}>Ko‘rib chiqilgan qayddan keyin bemor yuborgan qayta xabar yoki yuqori qayta o‘lchov.</p>
+            <h2 id="followup-alerts-heading">{t(`Qayta aloqa va nazorat (${followupEscalations.length})`)}</h2>
+            <p className={styles.hint}>{t('Ko‘rib chiqilgan qayddan keyin bemor yuborgan qayta xabar yoki yuqori qayta o‘lchov.')}</p>
             <ul role="list" className={styles.queue}>
               {followupEscalations.map((item) => {
                 const titleId = `followup-title-${item.followupId}`;
@@ -366,34 +407,21 @@ export function DoctorClinical({ view, patientName }: { view: ClinicalView; pati
                       <p className={styles.queueMeta}>
                         <span className={item.severity === 'red' ? styles.urgent : styles.followup}>
                           <span className={styles.marker} aria-hidden="true" />
-                          {item.severity === 'red' ? 'Tez ko‘rib chiqish' : 'Qayta nazorat'}
+                          {item.severity === 'red' ? t('Tez ko‘rib chiqish') : t('Qayta nazorat')}
                         </span>
                         <LocalTime value={item.createdAt} />
                       </p>
-                      <h3 id={titleId}>{item.titleUz}</h3>
-                      <p>{item.summaryUz}</p>
-                      <form
-                        action="/api/demo/followup-ack"
-                        method="post"
-                        className={styles.form}
-                        aria-labelledby={titleId}
-                      >
-                        <input type="hidden" name="followupId" value={item.followupId} />
-                        <div className={styles.field}>
-                          <label htmlFor={noteId}>Ichki izoh (ixtiyoriy)</label>
-                          <input
-                            id={noteId}
-                            name="note"
-                            maxLength={500}
-                            placeholder="Masalan: bemor bilan telefon orqali bog‘landim"
-                          />
-                        </div>
-                        <div className={styles.buttons}>
-                          <button className={styles.submit} type="submit">Bog‘landim · Nazoratni yopish</button>
-                        </div>
-                      </form>
+                      <h3 id={titleId}>{t(item.titleUz)}</h3>
+                      <p>{t(item.summaryUz)}</p>
+                      <DoctorFollowupAckForm
+                        followupId={item.followupId}
+                        noteId={noteId}
+                        titleId={titleId}
+                        isDemo={isDemo}
+                        patientId={patientId}
+                      />
                       <p className="no-print">
-                        <a className="text-action" href={`#flag-title-${item.flagId}`}>Asosiy qaydga o‘tish ↓</a>
+                        <a className="text-action" href={`#flag-title-${item.flagId}`}>{t('Asosiy qaydga o‘tish ↓')}</a>
                       </p>
                     </article>
                   </li>
@@ -404,36 +432,56 @@ export function DoctorClinical({ view, patientName }: { view: ClinicalView; pati
         )}
         {openSymptoms.length > 0 && (
           <section className={styles.panel} aria-labelledby="urgent-symptoms-heading">
-            <h2 id="urgent-symptoms-heading">Shoshilinch simptomlar ({openSymptoms.length})</h2>
+            <h2 id="urgent-symptoms-heading">{t(`Shoshilinch simptomlar (${openSymptoms.length})`)}</h2>
             <ul role="list" className={styles.queue}>
-              {openSymptoms.map((entry) => <UrgentSymptomEntry key={entry.id} entry={entry} />)}
+              {openSymptoms.map((entry) => (
+                <UrgentSymptomEntry key={entry.id} entry={entry} isDemo={isDemo} patientId={patientId} />
+              ))}
             </ul>
           </section>
         )}
         <section className={styles.panel} aria-labelledby="queue-heading">
-          <h2 id="queue-heading">Bemorlar navbati</h2>
-          <p className={styles.hint}>{patientName} · Dori va bosim bo‘yicha ochiq qaydlar ({openFlags.length})</p>
+          <h2 id="queue-heading">{t('Bemorlar navbati')}</h2>
+          <p className={styles.hint}>{t(`${patientName} · Dori va bosim bo‘yicha ochiq qaydlar (${openFlags.length})`)}</p>
           {openFlags.length > 0 ? (
             <DoctorQueueFilter
               listClassName={styles.queue}
               items={openFlags.map((flag) => ({
                 id: flag.id,
                 color: flag.color,
-                node: <QueueEntry key={flag.id} flag={flag} targets={view.plan?.targets ?? null} />,
+                node: (
+                  <QueueEntry
+                    key={flag.id}
+                    flag={flag}
+                    targets={view.plan?.targets ?? null}
+                    isDemo={isDemo}
+                    patientId={patientId}
+                  />
+                ),
               }))}
             />
           ) : (
             <p className={styles.empty}>
-              {waitingForEvidence ? 'Bemordan ma’lumot kelmagan.' : 'Ko‘rib chiqiladigan ochiq qayd yo‘q.'}
+              {waitingForEvidence ? t('Bemordan ma’lumot kelmagan.') : t('Ko‘rib chiqiladigan ochiq qayd yo‘q.')}
             </p>
           )}
         </section>
         {(reviewedFlags.length > 0 || reviewedSymptoms.length > 0) && (
           <section className={styles.panel} aria-labelledby="reviewed-heading">
-            <h2 id="reviewed-heading">Ko‘rib chiqilgan qaydlar</h2>
+            <h2 id="reviewed-heading">{t('Ko‘rib chiqilgan qaydlar')}</h2>
             <ul role="list" className={styles.queue}>
-              {reviewedFlags.map((flag) => <QueueEntry key={flag.id} flag={flag} targets={view.plan?.targets ?? null} />)}
-              {reviewedSymptoms.map((entry) => <UrgentSymptomEntry key={entry.id} entry={entry} />)}
+              {reviewedFlags.map((flag) => (
+                <QueueEntry
+                  key={flag.id}
+                  flag={flag}
+                  targets={view.plan?.targets ?? null}
+                  isDemo={isDemo}
+                  patientId={patientId}
+                />
+              ))}
+              {reviewedSymptoms.map((entry) => (
+                <UrgentSymptomEntry key={entry.id} entry={entry} isDemo={isDemo} patientId={patientId} />
+              ))}
             </ul>
           </section>
         )}

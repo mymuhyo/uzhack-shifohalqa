@@ -8,6 +8,7 @@ import {
   type MedicationBoxLabel,
   type MedicationBoxReading,
 } from './medication-box';
+import { logServerError } from '../log-error';
 
 const defaultDecisionModel = '@cf/cloudflare/clef';
 const defaultExtractionModel = '@cf/cloudflare/clairic-flash';
@@ -202,7 +203,8 @@ export async function readCloudflareBox(
       confidence: extractionConfidence,
       gates,
     };
-  } catch {
+  } catch (error) {
+    logServerError('dorimos-cloudflare.readCloudflareBox', error);
     return { status: 'manual', reason: signal.aborted ? 'timeout' : 'provider_error', gates };
   }
 }

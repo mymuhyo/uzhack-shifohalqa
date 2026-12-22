@@ -4,6 +4,7 @@ import { exerciseInput } from '@/lib/exercise-inputs';
 import { saveExercise } from '@/lib/exercise-store';
 import { readRequestJson } from '@/lib/request-body';
 import { ensureDemoWorkspace } from '@/lib/seed';
+import { logServerError } from '@/lib/log-error';
 
 function result(status: string, code: number) {
   return Response.json({ status }, { status: code, headers: { 'Cache-Control': 'no-store' } });
@@ -23,11 +24,12 @@ export async function POST(request: NextRequest) {
     if (!actors) return result('unavailable', 503);
     const saved = await saveExercise({
       workspaceId: session.workspaceId, role: session.role,
-      doctorId: actors.doctor.id, patientId: actors.patient.id,
+      doctorId: actors.doctor.id, patientId: actors.patient.id, isDemo: true,
     }, input.data);
     if (saved.status === 'saved') return Response.json(saved, { headers: { 'Cache-Control': 'no-store' } });
     return result(saved.status, saved.status === 'duplicate' ? 409 : 422);
-  } catch {
+  } catch (error) {
+    logServerError('demo.exercise.POST', error);
     return result('unavailable', 503);
   }
 }

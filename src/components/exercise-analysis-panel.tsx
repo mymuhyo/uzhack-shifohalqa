@@ -8,6 +8,8 @@ import {
 } from '@/lib/exercise-explanation';
 import type { MeasuredCycle } from '@/lib/pose/engine';
 import styles from './exercise-client.module.css';
+import { numberFormat } from '@/lib/format';
+import { useT } from '@/components/language';
 
 const viewLabels = {
   side_visible: 'Yon tomondagi tayanch nuqtalar ko‘rindi.',
@@ -16,6 +18,7 @@ const viewLabels = {
 };
 
 function SampleExplanation({ comparison, name }: { comparison: ExerciseComparison; name: string }) {
+  const t = useT();
   const [result, setResult] = useState<ExerciseExplanation | null>(null);
   const [pending, setPending] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -47,13 +50,13 @@ function SampleExplanation({ comparison, name }: { comparison: ExerciseCompariso
   return (
     <div className={styles.analysisResult}>
       <button type="button" className={styles.primary} onClick={explain} aria-disabled={pending || result?.status === 'explained'}>
-        {pending ? `${name} izoh tayyorlamoqda…` : `Natijani ${name} bilan izohlash`}
+        {pending ? t(`${name} izoh tayyorlamoqda…`) : t(`Natijani ${name} bilan izohlash`)}
       </button>
       <div role="status">
-        {result?.status === 'unavailable' && <p>{name} izohi hozir mavjud emas. Keyinroq qayta urinib ko‘ring.</p>}
+        {result?.status === 'unavailable' && <p>{t(`${name} izohi hozir mavjud emas. Keyinroq qayta urinib ko‘ring.`)}</p>}
         {result?.status === 'explained' && <>
-          <p>{result.summary}</p>
-          <p className={styles.modelName}>{result.provider && `${fallbackAiProviderNames[result.provider]} · `}{result.model} · Namuna izohi</p>
+          <p>{t(result.summary)}</p>
+          <p className={styles.modelName}>{result.provider && `${fallbackAiProviderNames[result.provider]} · `}{t(`${result.model} · Namuna izohi`)}</p>
         </>}
       </div>
     </div>
@@ -64,6 +67,7 @@ export function ExerciseAnalysisPanel({ provider, poseCycles }: {
   provider: Exclude<ExerciseProvider, 'gemini'>;
   poseCycles?: MeasuredCycle[];
 }) {
+  const t = useT();
   const name = { auto: 'AI', opencode: 'OpenCode Console', openrouter: 'OpenRouter' }[provider];
   const headingId = useId();
   const [report, setReport] = useState<ExerciseAnalysis | null>(null);
@@ -102,30 +106,30 @@ export function ExerciseAnalysisPanel({ provider, poseCycles }: {
 
   return (
     <section className={styles.aiPanel} aria-labelledby={headingId}>
-      <h2 id={headingId}>{name} kuzatuvi</h2>
-      <p>{name} ommaviy CDC klipining tahrirlangan nusxasini{provider !== 'opencode' && ' yoki undan olingan kadrlarni'} kuzatadi.</p>
+      <h2 id={headingId}>{t(`${name} kuzatuvi`)}</h2>
+      <p>{t(`${name} ommaviy CDC klipining tahrirlangan nusxasini`)}{provider !== 'opencode' && t(' yoki undan olingan kadrlarni')}{' '}{t('kuzatadi.')}</p>
       <button type="button" className={styles.primary} onClick={review} aria-disabled={pending || report?.status === 'observed'}>
-        {pending ? `${name} tahlil qilmoqda…` : report?.status === 'observed' ? 'Namuna tahlil qilindi' : `Namunani ${name} bilan tahlil qilish`}
+        {pending ? t(`${name} tahlil qilmoqda…`) : report?.status === 'observed' ? t('Namuna tahlil qilindi') : t(`Namunani ${name} bilan tahlil qilish`)}
       </button>
-      {report?.status === 'unavailable' && <p role="status">{name} tahlili hozir mavjud emas. MediaPipe o‘lchovlari yuqorida.</p>}
+      {report?.status === 'unavailable' && <p role="status">{t(`${name} tahlili hozir mavjud emas. MediaPipe o‘lchovlari yuqorida.`)}</p>}
       {report?.status === 'observed' && (
         <div className={styles.analysisResult} role="status">
-          <p>{viewLabels[report.observation.view]}</p>
+          <p>{t(viewLabels[report.observation.view])}</p>
           {report.observation.view !== 'unclear' && (
             <>
               <p className={styles.counter}>
-                {poseCycles && `MediaPipe: ${poseCycles.length} sikl · `}{observationName}: {report.observation.seatedAtSeconds.length} sikl
+                {poseCycles && t(`MediaPipe: ${poseCycles.length} sikl · `)}{t(`${observationName}: ${report.observation.seatedAtSeconds.length} sikl`)}
               </p>
               {report.observation.seatedAtSeconds.length > 0 && (
-                <p>{observationName} bo‘yicha o‘tirish vaqtlari, taxminan {report.observation.seatedAtSeconds.map(time => time.toLocaleString('uz-Latn-UZ', { maximumFractionDigits: 1 })).join(' s · ')} s.</p>
+                <p>{t(`${observationName} bo‘yicha o‘tirish vaqtlari, taxminan`)}{' '}{report.observation.seatedAtSeconds.map(time => numberFormat.format(time)).join(' s · ')} s.</p>
               )}
               {poseCycles && comparison && <p>
-                {poseCycles.length === report.observation.seatedAtSeconds.length ? 'Sikllar soni mos keldi.' : 'Sikllar soni farq qildi.'}
-                {poseCycles.length > 0 && ` MediaPipe topgan ${poseCycles.length} sikldan ${comparison.alignedCycles} tasining vaqt oralig‘iga ${observationName} belgilagan o‘tirish vaqti tushdi.`}
+                {poseCycles.length === report.observation.seatedAtSeconds.length ? t('Sikllar soni mos keldi.') : t('Sikllar soni farq qildi.')}
+                {poseCycles.length > 0 && t(` MediaPipe topgan ${poseCycles.length} sikldan ${comparison.alignedCycles} tasining vaqt oralig‘iga ${observationName} belgilagan o‘tirish vaqti tushdi.`)}
               </p>}
             </>
           )}
-          <p className={styles.modelName}>{report.provider && `${observationName} · `}{report.model} · {report.input === 'frames' ? 'Ommaviy namunadan 9 kadr' : 'Ommaviy namuna videosi'}</p>
+          <p className={styles.modelName}>{report.provider && `${observationName} · `}{report.model} · {report.input === 'frames' ? t('Ommaviy namunadan 9 kadr') : t('Ommaviy namuna videosi')}</p>
         </div>
       )}
       {comparison && (

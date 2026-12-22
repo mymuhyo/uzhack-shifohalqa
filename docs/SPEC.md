@@ -1,6 +1,6 @@
 # docs/SPEC.md — ShifoHalqa mahsulot va texnik kontrakt (yagona joriy spetsifikatsiya)
 
-> Eski reja fayllar `archive/` ga ko'chirildi; bu fayl — yagona joriy manba. Audit (17-nov-2026) va rasmiy brief asosida.
+> Bu fayl — yagona joriy spetsifikatsiya manbai (audit va rasmiy talablar asosida).
 
 ## 1. Muammo ("Ko'rinmas davr")
 Farg'ona poliklinikalarida konsultatsiya ~10–15 daqiqa; undan keyin haftalar davomida uy davolanishi **nazoratsiz**: gipertenziya bemori dori dozasini adashtiradi (5 mg vs 10 mg quti), reabilitatsiya bemori mashqni qo'rquv/og'riq sabab tashlaydi, qon bosimi ko'tarilgani kech bilinadi. Shifokorda har kuni o'nlab bemorga qo'ng'iroq qilishga vaqt yo'q.
@@ -39,9 +39,9 @@ F demo bemorning qadamlarini L0 `manual` sifatida Toshkent kuni bo‘yicha saqla
 
 `level` faqat **serverda** hisoblanadi (`source` + `ai_mode` + `patient_confirmed`). `ai_mode IN ('live','manual','synthetic','none')`. Seed = `synthetic`.
 
-## 6. DB sxema (Neon Postgres)
+## 6. DB sxema (Supabase Postgres)
 
-`shifohalqa` sxemasida har demo ish joyi imzolangan sessiyadagi UUID bilan ajratiladi. Shifokor, bemor, reja, vazifa, dalil, bayroq va audit bog‘lanishlari `workspace_id` ni ham tekshiradi. C va D bosqichida bitta bemor uchun bitta biriktirilgan reja va har kunlik vazifaga bitta qayd mavjud. Quyidagi ro‘yxat yakuniy mahsulot jadvallari uchun yo‘nalish beradi. Amaldagi DDL [schema.sql](../schema.sql) da.
+`public` sxemasida har demo ish joyi imzolangan sessiyadagi UUID bilan ajratiladi. Shifokor, bemor, reja, vazifa, dalil, bayroq va audit bog‘lanishlari `workspace_id` ni ham tekshiradi. C va D bosqichida bitta bemor uchun bitta biriktirilgan reja va har kunlik vazifaga bitta qayd mavjud edi; endi bir kundagi takroriy bosim o‘lchovlari ham alohida `vitals_repeat` qaydi sifatida saqlanadi. Quyidagi ro‘yxat yakuniy mahsulot jadvallari uchun yo‘nalish beradi. Amaldagi DDL [supabase/migrations](../supabase/migrations) da.
 
 ```sql
 doctors(id, name, demo_key)
@@ -83,6 +83,9 @@ Kirish: log + plan (shifokor chegaralari). Chiqish: `flag | null` + `rule_key`.
 - Tasdiqlangan doza mismatch (`detected_dose_bucket` ≠ reja `strength_mg`) → **qizil**.
 - Mashq: `shallowReps > maxShallow` yoki `confidence < 0.75` → sariq; `pain_reported` → sariq/qizil (config).
 - Ketma-ket ≥2 kun dori o'tkazib yuborish → sariq.
+- Nojo‘ya ta’sir sababli o‘tkazilgan birinchi doza → sariq.
+- Bir kundagi har bir takroriy bosim o‘lchovi saqlanadi va alohida baholanadi.
+- Bemor ketma-ket 2 to‘liq kun hech bir vazifaga javob bermasa, shifokor navbatida ogohlantirish chiqadi (push xabar yuborilmaydi).
 - Shifokor demo rejada yoqsa, bemor bildirgan «Dori tugadi» xabari tekshiruv navbatida sariq ko‘rinadi.
 - **Chegaralar har doim plan'dan o'qiladi** — hardcode yo'q. 25+ unit test majburiy.
 

@@ -2,13 +2,13 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { compareMedicationBox, isMedicationBoxAiConfigured, readMedicationBox } from './ai/dorimos';
+import { readVercelOidcTokenFromRequest } from './ai/provider-config';
 import { medicationBoxLabelSchema } from './ai/medication-box';
-import { getTaskContext } from './clinical-store';
 import type { ClinicalActor } from './clinical-types';
 import { issueBoxConfirmation, readBoxConfirmation } from './dorimos-confirmation';
 import { boxReading, dorimosInput, dorimosResponse } from './dorimos-contract';
 import { dorimosPracticePrescription, dorimosSamples } from './dorimos-samples';
-import { reserveDorimosScan, saveDorimosEvidence } from './dorimos-store';
+import { getDorimosMedicationTarget, reserveDorimosScan, saveDorimosEvidence } from './dorimos-store';
 import { readRequestJson } from './request-body';
 
 const maxJsonBytes = 4096;
@@ -49,15 +49,26 @@ export async function handleDorimosRequest(actor: ClinicalActor, request: Reques
     return { data: { status }, status: status === 'not_found' ? 404 : 200 };
   }
 
-  const task = await getTaskContext(actor, input.taskId);
-  if (task?.type !== 'medication' || task.date !== localDate.format(new Date())) {
+  if (input.action === 'defer') {
+    const status = await saveDorimosEvidence(actor, input.taskId, { kind: 'medication_box', result: 'deferred' });
+    if (status === 'not_found') return { data: { status: 'not_found' }, status: 404 };
+    if (status === 'already_saved') return { data: { status: 'already_saved' }, status: 200 };
+    return { data: { status: 'deferred' }, status: 200 };
+  }
+
+  if (input.action === 'scan' && actor.isDemo !== true) {
+    return { data: { status: 'invalid' }, status: 403 };
+  }
+
+  const target = await getDorimosMedicationTarget(actor, input.taskId);
+  if (!target || target.date !== localDate.format(new Date())) {
     return { data: { status: 'not_found' }, status: 404 };
   }
   const secret = process.env.SESSION_SECRET?.trim();
   const prescription = medicationBoxLabelSchema.safeParse({
-    drugName: task.plan.medicationName,
-    strength: task.plan.medicationStrengthMg,
-    unit: 'mg',
+    drugName: target.drugName,
+    strength: target.strength,
+    unit: target.strengthUnit,
   });
   if (!prescription.success || !secret) return { data: { status: 'manual' }, status: 200 };
   const expected = prescription.data;
@@ -66,6 +77,9 @@ export async function handleDorimosRequest(actor: ClinicalActor, request: Reques
   if (input.action === 'confirm') {
     const confirmed = readBoxConfirmation(input.token, scope, secret);
     if (!confirmed) return { data: { status: 'expired' }, status: 422 };
+    if (confirmed.sampleId !== 'camera_photo' && actor.isDemo !== true) {
+      return { data: { status: 'invalid' }, status: 403 };
+    }
     const status = await saveDorimosEvidence(actor, input.taskId, {
       kind: 'medication_box',
       result: compareMedicationBox(expected, confirmed.reading.label),
@@ -76,7 +90,8 @@ export async function handleDorimosRequest(actor: ClinicalActor, request: Reques
     return { data: { status }, status: status === 'not_found' ? 404 : 200 };
   }
 
-  if (!isMedicationBoxAiConfigured()) return { data: { status: 'manual' }, status: 200 };
+  const oidcToken = readVercelOidcTokenFromRequest(request);
+  if (!isMedicationBoxAiConfigured(oidcToken)) return { data: { status: 'manual' }, status: 200 };
   if (!await reserveDorimosScan(actor.workspaceId)) return { data: { status: 'manual' }, status: 429 };
 
   const sample = dorimosSamples[input.sampleId];
@@ -85,7 +100,7 @@ export async function handleDorimosRequest(actor: ClinicalActor, request: Reques
     image,
     mimeType: 'image/png',
     expected: dorimosPracticePrescription,
-  });
+  }, { oidcToken });
   if (measurement.status !== 'needs_confirmation') return { data: { status: measurement.status }, status: 200 };
 
   const reading = boxReading.parse(measurement);
@@ -111,17 +126,18 @@ async function handleMultipartScan(actor: ClinicalActor, request: Request): Prom
   const mimeType = detectBoxImageMimeType(bytes);
   if (!mimeType) return { data: { status: 'invalid' }, status: 400 };
 
-  const task = await getTaskContext(actor, parsedTaskId.data);
-  if (task?.type !== 'medication' || task.date !== localDate.format(new Date())) {
+  const target = await getDorimosMedicationTarget(actor, parsedTaskId.data);
+  if (!target || target.date !== localDate.format(new Date())) {
     return { data: { status: 'not_found' }, status: 404 };
   }
   const secret = process.env.SESSION_SECRET?.trim();
   const prescription = medicationBoxLabelSchema.safeParse({
-    drugName: task.plan.medicationName,
-    strength: task.plan.medicationStrengthMg,
-    unit: 'mg',
+    drugName: target.drugName,
+    strength: target.strength,
+    unit: target.strengthUnit,
   });
-  if (!prescription.success || !secret || !isMedicationBoxAiConfigured()) {
+  const oidcToken = readVercelOidcTokenFromRequest(request);
+  if (!prescription.success || !secret || !isMedicationBoxAiConfigured(oidcToken)) {
     return { data: { status: 'manual' }, status: 200 };
   }
   if (!await reserveDorimosScan(actor.workspaceId)) return { data: { status: 'manual' }, status: 429 };
@@ -130,7 +146,7 @@ async function handleMultipartScan(actor: ClinicalActor, request: Request): Prom
     image: bytes,
     mimeType,
     expected: prescription.data,
-  });
+  }, { oidcToken });
   if (measurement.status !== 'needs_confirmation') return { data: { status: measurement.status }, status: 200 };
 
   const reading = boxReading.parse(measurement);

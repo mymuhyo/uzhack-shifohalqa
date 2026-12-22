@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { useT } from '@/components/language';
 
 export type QueueFilterMode = 'all' | 'red' | 'yellow';
 
@@ -17,6 +19,7 @@ export function DoctorQueueFilter({
   items: QueueFilterItem[];
   listClassName: string;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<QueueFilterMode>('all');
 
   const redCount = items.filter((item) => item.color === 'red').length;
@@ -30,14 +33,14 @@ export function DoctorQueueFilter({
 
   return (
     <>
-      <div className="filter-bar no-print" role="group" aria-label="Navbatni filtrlash">
+      <div className="filter-bar no-print" role="group" aria-label={t('Navbatni filtrlash')}>
         <button
           type="button"
           className="filter-chip"
           aria-pressed={mode === 'all'}
           onClick={() => setMode('all')}
         >
-          Barchasi ({items.length})
+          {t(`Barchasi (${items.length})`)}
         </button>
         {redCount > 0 && (
           <button
@@ -46,7 +49,7 @@ export function DoctorQueueFilter({
             aria-pressed={mode === 'red'}
             onClick={() => setMode('red')}
           >
-            Tez ko‘rib chiqish ({redCount})
+            {t(`Tez ko‘rib chiqish (${redCount})`)}
           </button>
         )}
         {yellowCount > 0 && (
@@ -56,13 +59,20 @@ export function DoctorQueueFilter({
             aria-pressed={mode === 'yellow'}
             onClick={() => setMode('yellow')}
           >
-            Tekshirish ({yellowCount})
+            {t(`Tekshirish (${yellowCount})`)}
           </button>
         )}
       </div>
-      <ul role="list" className={listClassName}>
+      <motion.ul
+        key={mode}
+        initial={{ opacity: 0.88 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+        role="list"
+        className={listClassName}
+      >
         {visible.map((item) => item.node)}
-      </ul>
+      </motion.ul>
     </>
   );
 }

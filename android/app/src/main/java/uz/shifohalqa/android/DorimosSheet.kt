@@ -175,6 +175,11 @@ internal fun DorimosSheet(
                 color = colors.inkVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
+            Text(
+                "Rasm yozuvni o‘qish uchun serverga va tashqi AI xizmatiga yuboriladi. Server rasmni saqlamaydi.",
+                color = colors.inkMuted,
+                style = MaterialTheme.typography.bodyMedium,
+            )
             PrimaryAction("Kamera bilan rasmga olish", enabled = !busy) {
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                     launchCamera()

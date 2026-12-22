@@ -6,7 +6,6 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useClinicalClient } from '@/lib/clinical-client-fetch';
-import { exerciseCoachResponseSchema, type ExerciseCoachResponse } from '@/lib/ai/exercise-coach';
 import type { ExerciseProvider } from '@/lib/exercise-analysis';
 import type { ExerciseInput } from '@/lib/exercise-inputs';
 import { elbowSample, exerciseSample, seatedKneeSample } from '@/lib/exercise-sample';
@@ -120,15 +119,6 @@ const errorCodeLabels: Record<ExerciseErrorCode, string> = {
   elbow_drift: 'Tirsak siljishi',
   shoulder_asymmetry: 'Yelka og‘ishi',
   tempo_irregular: 'Notekis marom',
-};
-
-const coachSourceLabels: Record<ExerciseCoachResponse['source'], string> = {
-  openrouter: 'Baidu AI murabbiy',
-  opencode: 'OpenCode Console AI murabbiy',
-  vercel: 'Vercel AI Gateway murabbiyi',
-  opencode_go: 'OpenCode Go murabbiyi',
-  gemini: 'Gemini AI murabbiy',
-  deterministic_coach: 'Biomexanik murabbiy',
 };
 
 function stopTracks(stream?: MediaStream) {
@@ -315,12 +305,6 @@ export function ExerciseClient({
   const [saveStatus, setSaveStatus] = useState<SaveStatus | null>(null);
   const [reviewingSample, setReviewingSample] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(true);
-  const [coachState, setCoachState] = useState<
-    | { status: 'idle' }
-    | { status: 'loading' }
-    | { status: 'error'; message: string }
-    | { status: 'ready'; advice: ExerciseCoachResponse }
-  >({ status: 'idle' });
   const [keyframeStatus, setKeyframeStatus] = useState<
     | { status: 'idle' }
     | { status: 'loading'; cycleIndex: number }
@@ -335,7 +319,6 @@ export function ExerciseClient({
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const activeCapture = useRef<Capture | null>(null);
   const request = useRef<{ controller: AbortController; report: Report } | null>(null);
-  const coachRequest = useRef<AbortController | null>(null);
   const videoAlternative = preview ? 'Namuna yoki video tanlang.' : 'Video tanlang yoki takrorlarni qo‘lda kiriting.';
 
   useEffect(() => {
@@ -348,8 +331,6 @@ export function ExerciseClient({
     activeCapture.current = null;
     request.current?.controller.abort();
     request.current = null;
-    coachRequest.current?.abort();
-    coachRequest.current = null;
     audioRef.current?.stop();
     releaseCapture(capture);
   }, []);
@@ -412,9 +393,6 @@ export function ExerciseClient({
       lastTimestampMs: 0,
     };
     activeCapture.current = capture;
-    coachRequest.current?.abort();
-    coachRequest.current = null;
-    setCoachState({ status: 'idle' });
     setKeyframeStatus({ status: 'idle' });
     setConfirmed(false);
     setSaveStatus(null);
@@ -689,53 +667,6 @@ export function ExerciseClient({
     }
   }
 
-  async function requestAiCoach() {
-    if (screen.phase !== 'result') return;
-    coachRequest.current?.abort();
-    const controller = new AbortController();
-    coachRequest.current = controller;
-    setCoachState({ status: 'loading' });
-    const endpoint = useClinicalApi ? '/api/clinical/exercise-coach' : '/api/demo/exercise-coach';
-    try {
-      const response = await client.fetchJson(endpoint, {
-        method: 'POST',
-        body: JSON.stringify(
-          sample && (movement === 'chair_stand' || movement === 'elbow_bend')
-            ? { sample: movement }
-            : {
-                movement,
-                targetAngle,
-                targetReps,
-                maxShallow,
-                validReps: screen.measurement.validReps,
-                shallowReps: screen.measurement.shallowReps,
-                minAngle: screen.measurement.minAngle,
-                avgCycleSeconds: averageCycleDurationSeconds(screen.cycles),
-                interruptedCycles: screen.feedback.interruptedCycles,
-                incompleteCycles: screen.feedback.incompleteCycles,
-                formMetrics: toFormMetrics(screen.biomechanics),
-              },
-        ),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('Coach unavailable');
-      const parsed = exerciseCoachResponseSchema.safeParse(await response.json());
-      if (!controller.signal.aborted) {
-        setCoachState(
-          parsed.success
-            ? { status: 'ready', advice: parsed.data }
-            : { status: 'error', message: 'AI murabbiy javobini o‘qib bo‘lmadi.' },
-        );
-      }
-    } catch {
-      if (!controller.signal.aborted) {
-        setCoachState({ status: 'error', message: 'AI murabbiy xizmati hozircha javob bermadi.' });
-      }
-    } finally {
-      if (coachRequest.current === controller) coachRequest.current = null;
-    }
-  }
-
   async function requestKeyframeAiReview(cycle: MeasuredCycle, cycleIndex: number) {
     if (screen.phase !== 'result' || !screen.videoBlob) return;
     setKeyframeStatus({ status: 'loading', cycleIndex });
@@ -951,19 +882,12 @@ export function ExerciseClient({
               {!sample && diagnostics.needsDoctorReview && (
                 <p>Yuborilgach, ushbu harakat tafsiloti shifokor navbatiga chiqadi.</p>
               )}
+              <details>
+                <summary>Texnika izohini ko‘rish</summary>
+                <p><strong>Keyingi e’tibor:</strong> {diagnostics.focusCueUz}</p>
+                <p className={styles.modelName}>Shifokor uchun xulosa: {diagnostics.doctorSummaryUz}</p>
+              </details>
               <div className={styles.actions}>
-                <button
-                  type="button"
-                  className="switch-chip"
-                  disabled={coachState.status === 'loading'}
-                  onClick={() => void requestAiCoach()}
-                >
-                  {coachState.status === 'loading'
-                    ? 'AI murabbiy tahlil qilmoqda…'
-                    : sample
-                      ? 'AI murabbiydan batafsil maslahat olish'
-                      : 'Texnika izohini ko‘rish'}
-                </button>
                 {!preview && screen.videoBlob && flaggedCycleEntry && (
                   <Button
                     type="button"
@@ -981,15 +905,6 @@ export function ExerciseClient({
                   </Button>
                 )}
               </div>
-              {coachState.status === 'error' && <p role="status">{coachState.message}</p>}
-              {coachState.status === 'ready' && (
-                <div className={styles.analysisResult} role="region" aria-label="AI murabbiy maslahati">
-                  <p><strong>{coachSourceLabels[coachState.advice.source]}</strong> · <code>{coachState.advice.model}</code></p>
-                  <p>{coachState.advice.patientAdviceUz}</p>
-                  <p><strong>Keyingi e’tibor:</strong> {coachState.advice.focusCueUz}</p>
-                  <p className={styles.modelName}>Shifokor uchun xulosa: {coachState.advice.doctorInsightUz}</p>
-                </div>
-              )}
               {keyframeStatus.status === 'error' && <p role="status">{keyframeStatus.message}</p>}
               {keyframeStatus.status === 'ready' && (
                 <div className="mt-2 rounded-lg border border-border bg-card p-3 text-sm" role="region" aria-label="Kadr AI kuzatuvi">

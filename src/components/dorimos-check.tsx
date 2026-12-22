@@ -144,6 +144,11 @@ export function DorimosCheck({
             ? 'Dori qutisini real kamera bilan rasmga oling yoki tayyor demo namunalaridan birini tekshiring (mg / mkg / g / IU).'
             : 'Dori qutisini kamera bilan rasmga olib yozuvini tasdiqlang (mg / mkg / g / IU).'}
         </p>
+        {available && (
+          <p className="text-sm text-muted-foreground">
+            Rasm yozuvni o‘qish uchun serverga va tashqi AI xizmatiga yuboriladi. Server rasmni saqlamaydi. Kadrda shaxsiy ma’lumot, masalan ism yoki retsept, bo‘lmasin.
+          </p>
+        )}
         {available ? (
           <>
             <div className={styles.fields}>

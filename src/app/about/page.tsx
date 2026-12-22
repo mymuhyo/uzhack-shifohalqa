@@ -19,11 +19,11 @@ export default function About() {
           <p>Dr. Sardor va Anvar aka sintetik qahramonlar. Bu demo bir brauzer sessiyasi uchun alohida ish joyi ochadi.</p>
           <p>CDC mashqi oldindan yozilgan namuna video. Tasdiqlangan video L2, yetarli sifatdagi jonli kamera o‘lchovi L3 sifatida saqlanadi.</p>
           <p>Bemor shoshilinch simptom yoki qayta yordam so‘rovini yuborishi mumkin. Shifokor 7 kunlik xulosa va qayta murojaatlar navbatini ko‘radi. Yaqinlari ulashilgan havoladan yordam holatini bildiradi.</p>
-          <p>DoriMos tayyor sintetik quti rasmlarini o‘qiydi. O‘qilgan yozuvni bemor tasdiqlaydi. Xira rasmni qayta olish mumkin. Xizmat uzilganda qo‘lda qayd saqlanadi.</p>
+          <p>DoriMos tayyor sintetik quti rasmini yoki siz olgan quti suratini o‘qiydi. Surat serverga va u yerda sozlangan tashqi AI xizmatiga (Cloudflare, Google Gemini yoki zaxira provayder) yuboriladi. Server suratni saqlamaydi, faqat o‘qilgan nom va kuchni yozadi. O‘qilgan yozuvni bemor tasdiqlaydi. Xira rasmni qayta olish mumkin. Xizmat uzilganda qo‘lda qayd saqlanadi.</p>
         </section>
         <section>
           <h2>AI qayerda ishlaydi?</h2>
-          <p>MediaPipe video kadrlarini brauzerda tahlil qiladi. Cloudflare sozlanganida Clef sintetik quti sifatini tekshiradi va Clairic Flash yozuvini o‘qiydi. Zaxira yo‘lida sifatni Gemini Decisions tekshiradi, yozuvni esa serverda sozlangan AI modeli o‘qiydi. Ommaviy mashq namunasini tahlil qilishda ham serverdagi AI sozlamalari ishlatiladi. Moslikni dastur qoidasi tekshiradi va navbatdagi qayd bo‘yicha shifokor qaror qiladi.</p>
+          <p>MediaPipe video kadrlarini brauzerda tahlil qiladi. Cloudflare sozlanganida Clef quti rasmining sifatini tekshiradi va Clairic Flash yozuvini o‘qiydi. Zaxira yo‘lida sifatni Gemini Decisions tekshiradi, yozuvni esa serverda sozlangan AI modeli o‘qiydi. Ommaviy mashq namunasini tahlil qilishda ham serverdagi AI sozlamalari ishlatiladi. Mashq texnikasi bo‘yicha maslahat AI matni emas, dastur qoidalari asosida chiqadi. Moslikni dastur qoidasi tekshiradi va navbatdagi qayd bo‘yicha shifokor qaror qiladi.</p>
           <p>Kodlash va sinovlarda Codex, uning subagentlari va hujjat qidiruv vositalari ishlatildi.</p>
         </section>
       </div>

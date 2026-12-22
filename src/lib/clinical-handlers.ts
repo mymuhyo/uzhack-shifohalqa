@@ -3,10 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getActivityDashboard, saveStepCount } from './activity-store';
 import { stepsJsonInput } from './adherence';
-import { exerciseCoachInputSchema } from './ai/exercise-coach';
+import { answerExerciseCoach, exerciseCoachInputSchema } from './ai/exercise-coach';
 import { readLatestClinicalBrief } from './ai/clinical-brief-ai';
-import { readVercelOidcTokenFromRequest } from './ai/provider-config';
-import { personalizedExerciseCoach, publicExerciseCoach } from './ai/public-exercise-coach';
 import {
   getAuthenticatedSupabaseUser,
   listPendingMembershipInvites,
@@ -671,11 +669,7 @@ export async function handleClinicalExerciseCoachPost(request: NextRequest) {
     const parsed = await readPostJson(request, exerciseCoachInputSchema, 2048);
     if (!parsed.ok) return parsed.response;
 
-    const oidcToken = readVercelOidcTokenFromRequest(request);
-    const advice = 'sample' in parsed.data
-      ? await publicExerciseCoach(parsed.data.sample, oidcToken)
-      : await personalizedExerciseCoach(parsed.data, oidcToken);
-    return json(advice, 200);
+    return json(answerExerciseCoach(parsed.data), 200);
   } catch {
     return errorJson('unavailable', 503);
   }

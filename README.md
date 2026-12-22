@@ -1,149 +1,134 @@
-# UzHack 2026 — ShifoHalqa
+# ShifoHalqa
 
-**Track:** 01 Smart Healthcare · **Musobaqa:** UzHack 2026 (Uzbekistan–Malaysia Tech Bridge)
-**Mahsulot:** shifokor bergan uy davolanish rejasini bemor telefonida kundalik vazifalarga aylantiradi; har vazifa **dalil darajasi (L0–L4)** bilan qayd etiladi; deterministik qoidalar faqat istisnolarni shifokor paneliga chiqaradi — "ko'rinmas davr"ni yopadi.
+**Remote care between clinic visits.** A doctor assigns a home plan, the patient completes it as daily tasks on a phone, and only the exceptions reach the doctor's queue.
 
-> **Joriy holat.** Sintetik shifokor uy rejasini biriktiradi, bemor dori yoki bosimni qayd etadi, shifokor esa tanlangan qaydni ko‘rib bemorga javob beradi.
+[**Live demo**](https://shifohalqa.vercel.app) · no sign-up, synthetic data only · the interface is in Uzbek · [O‘zbekcha qo‘llanma](docs/README.uz.md)
 
-Mashq rejasini biriktirgach, bemor sahifasidan «O‘tirib-turish mashqi»ni oching. CDC namunasi kamerasiz ishlaydi. Brauzer modelni shu ilovadan yuklaydi va video kadrlarini qurilmada tahlil qiladi. Real telefon kamerasi uchun brauzer HTTPS va kamera ruxsatini talab qiladi. «Reja ijrosi» dori va qon bosimi bo‘yicha hisobni, qadamlar esa alohida qo‘lda kiritilgan qiymatni ko‘rsatadi.
+Built for UzHack 2026 (Uzbekistan–Malaysia Tech Bridge), Smart Healthcare track.
 
-«DoriMos»da tayyor sintetik qutini tanlang va rasmda o‘qilgan yozuvni tasdiqlang. Rejadagi nom yoki kuchdan farq bo‘lsa, shifokor navbatida alohida qayd chiqadi. «Yaqinim»da bemor bugungi qisqa holat uchun 24 soatlik havolani yaratishi va bekor qilishi mumkin.
+![Doctor dashboard with one urgent and one review item, the latest blood pressure and a 7-day summary](docs/images/doctor-queue.png)
 
-## Branch va muhit tartibi
-
-- **`main` (`v1-task2-demo`) — muzlatilgan jonli Task 2 hakamlar demosi.** Vercel (`shifohalqa.vercel.app`) va Railway (`@shifohalqa_bot`) `main` dan deploy oladi va Neon `shifohalqa/main` bazasiga ulangan. Egasi ruxsatisiz `main` ga tegilmaydi.
-- **`final` — faol Grand Final rivojlantirish branchi.** Supabase (`shifohalqa-final`, `byswnhfcqxjvnallggxj`, `ap-southeast-1`) va izolyatsiyalangan Vercel/Telegram preview muhitiga (`SHIFO_ENV_ID=final-preview`) ulangan.
-- **Production (Task 2 demo):** https://shifohalqa.vercel.app (Vercel `shifohalqa`, `main`)
-- **Telegram:** [@shifohalqa_bot](https://t.me/shifohalqa_bot) · [Railway healthcheck](https://shifohalqa-telegram-production.up.railway.app/healthz)
-- **AI:** Hybrid — on-device MediaPipe Pose (L3) + Vercel AI Gateway (primary) + Cloudflare Workers AI (Clef + Clairic Flash / fallback) + deterministik o‘zbekcha zaxira.
-
-Tanlanadigan mashqlar — o‘tirib-turish (`chair_stand`), tirsak bukish (`elbow_bend`) va o‘tirgan holda oyoqni tekislash (`seated_knee_ext`). Web va Android kamera yoki mahalliy videodan texnika izohini ko‘rsatadi.
-
-## O'qish tartibi
-| Fayl | Maqsad |
+| Pose tracking in the browser | Measured result |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | Ish chegaralari, branch qoidalari va pushdan oldingi tekshiruvlar |
-| [`docs/GRAND_FINAL_HANDOFF.md`](docs/GRAND_FINAL_HANDOFF.md) | Hakamlar uchun Story 1 + Story 2 tezkor qo‘llanma va halollik deklaratsiyasi |
-| [`docs/PLAN.md`](docs/PLAN.md) | Grand Final M1–M6 bajarish rejasi va gate tekshiruvlari |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Grand Final arxitektura qarorlari (`ADR-001`–`ADR-008`) |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | Interfeys, motion va platformalararo dizayn shartnomasi |
-| [`docs/ROADMAP_V2.md`](docs/ROADMAP_V2.md) | Grand Finaldan keyingi klinik pilot va Fully Agentic Clinical Assistant v2 reja |
-| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Sessiyalararo davomiylik jurnali |
-| [`docs/SPEC.md`](docs/SPEC.md) | Mahsulot + texnik kontrakt: rollar, sxema, AI pipeline, qoidalar |
-| [`docs/INTERFACES.md`](docs/INTERFACES.md) | Engine eksportlari va server integratsiyasi |
-| [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | MediaPipe va AI o‘lchov natijalari |
+| <img src="docs/images/exercise-tracking.png" width="300" alt="Skeleton overlay and live knee angle on a public CDC chair-stand clip"> | <img src="docs/images/exercise-result.png" width="300" alt="Two complete repetitions with minimum knee angle per cycle and rule-based technique feedback"> |
 
-## Lokal demo
+## The idea
 
-Node.js 22 yoki yangirog‘i kerak. `.env.example` shablonidan `.env.local` yarating. Supabase `shifohalqa-final` (`byswnhfcqxjvnallggxj`) kalitlarini, `SHIFO_ENV_ID=final-preview`, `AUTH_SIGNUP_ENABLED=false`, `DEMO_MODE=true` va `openssl rand -hex 32` bilan yaratilgan `SESSION_SECRET` ni kiriting.
+After a visit, a doctor rarely knows whether the home plan is being followed. Checking every patient by phone does not scale, and a "done" button is weak evidence.
+
+ShifoHalqa separates three jobs: **AI measures, deterministic rules flag, the doctor decides.** Every record carries an evidence level, so the doctor can see how much weight it deserves:
+
+| Level | Evidence |
+|---|---|
+| L0 | Patient's own report |
+| L1 | Timer (defined in the rules, not yet used by a screen) |
+| L2 | Photo or recorded video, measured and confirmed by the patient |
+| L3 | Live camera measurement of sufficient quality |
+| L4 | A doctor reviewed and approved that specific record |
+
+## What it does
+
+- **Medication and blood pressure:** daily tasks with a reason for each missed dose. Doctor-defined thresholds decide what is urgent.
+- **Doctor queue:** urgent items first, with replies, requests to re-measure, follow-ups and a printable 7-day summary.
+- **Exercise tracking:** counts repetitions, joint angles and form errors for five movements. Video stays on the device.
+- **DoriMos:** reads a medicine box photo and compares the name and strength with the plan. The patient confirms the reading before it is saved.
+- **Family link:** a revocable 24-hour link that shows only today's status.
+- **Android app:** native camera tracking, step counter, and exercise reports that wait offline until the network returns.
+- **Telegram bot:** alerts for doctors, status and replies for patients. The code is here, but the bot is **not currently hosted**.
+
+## Try it in two minutes
+
+Use one browser for both roles; they share a private demo workspace.
+
+1. Open the [demo](https://shifohalqa.vercel.app) and choose **Shifokor sifatida kirish** (doctor), then **Rejani biriktirish** (assign plan).
+2. Go back to the home page and choose **Bemor sifatida kirish** (patient). Select **Icha olmadim** (couldn't take it) → **Dori tugadi** (out of medicine) → **Sababni yuborish** (send).
+3. Return as the doctor, open the item with **Ko‘rib chiqish** (review), reply and approve it.
+4. Return as the patient to see the reply and the L4 mark.
+
+For exercise tracking without a camera, open [`/demo/mashq`](https://shifohalqa.vercel.app/demo/mashq) and select **CDC namunasini sinash** (try the CDC sample).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    Web["Web app<br/>Next.js, React"]
+    Android["Android app<br/>Kotlin, Compose, Room"]
+    TG["Telegram"]
+  end
+  Web -- "MediaPipe Pose<br/>runs on device" --> Web
+  Android -- "MediaPipe Pose<br/>runs on device" --> Android
+  Web --> API["Next.js route handlers<br/>Zod validation, rules engine"]
+  Android -- "paired bearer session" --> API
+  TG --> Bot["Python bot service<br/>aiogram"]
+  API --> DB[("PostgreSQL<br/>Neon")]
+  Bot --> DB
+  API -- "box photo, public sample clip" --> AI["Vision models<br/>Cloudflare, Gemini, fallbacks"]
+```
+
+Design choices worth a look:
+
+- **Safe retries.** Evidence, flag, task status and audit entry are written in one SQL statement with conflict handling, so a double tap or a network retry creates one record. See [`clinical-store.ts`](src/lib/clinical-store.ts).
+- **Pure rules.** Thresholds and evidence levels are plain functions with no database or model calls. See [`src/lib/rules`](src/lib/rules).
+- **Workspace isolation.** Clinical queries are scoped by workspace, patient and doctor. Pairing codes, mobile sessions and family links are stored only as hashes.
+- **Models can fail.** An uncertain reading asks for a retake; an outage falls back to manual entry at L0.
+- **No generated medical advice.** Technique feedback comes from rules, never from a language model.
+- **Shared test traces.** The web and Kotlin repetition counters are checked against the [same fixture](tests/fixtures/chair-stand/live.tsv).
+
+## Tech stack
+
+| Part | Tools |
+|---|---|
+| Web and API | TypeScript, Next.js 16, React 19, Tailwind CSS 4, Zod |
+| Computer vision | MediaPipe Pose Landmarker, WebCodecs |
+| Android | Kotlin, Jetpack Compose, CameraX, Room, WorkManager |
+| Bot | Python, aiogram, psycopg |
+| Data and hosting | PostgreSQL (Neon), Vercel |
+| Tests | Vitest, Playwright, pytest, JUnit |
+
+## Run it locally
+
+Requires Node.js 22 or newer.
 
 ```bash
-cd ~/Projects/uzhack
 npm ci
+cp .env.example .env.local
+openssl rand -hex 32
 npm run dev
 ```
 
-[Lokal demo](http://localhost:3000/) sahifasida 1-click Demo rolini tanlang yoki oldindan seed qilingan klinika hisobiga kiring. Bir brauzerda rolni almashtirsangiz, o‘sha demo ish joyida qolasiz. Yangi brauzer sessiyasi alohida ish joyini oladi.
+Put the generated value in `SESSION_SECRET` inside `.env.local` before starting the server. Clear the placeholder `DATABASE_URL` to run without a database: role switching and exercise tracking work, but plans and records do not.
 
-Bazasiz demo sessiyasi uchun `DATABASE_URL` bo‘sh turadi. Bazaga bog‘liq lokal ish uchun izolyatsiyalangan `shifohalqa-final` bazasining pooled URL’ini `.env.local` dagi `DATABASE_URL` ga, direct URL’ini esa `DATABASE_URL_UNPOOLED` ga belgilang. Har bir DB yozuvi va E2E `public.environment_identity` jadvalidagi `final-preview` qiymatini `SHIFO_ENV_ID` bilan tekshiradi. Sxema migratsiyalari `supabase/migrations/` papkasida saqlanadi (Supabase MCP `apply_migration` yoki `DATABASE_URL_UNPOOLED` orqali qo‘llanadi). Oldindan seed qilingan klinika shifokori va bemorlarini yaratish uchun:
+For the full flow, set `DATABASE_URL` to a separate Neon development branch and load the schema with that branch's direct URL:
 
 ```bash
-node --env-file=.env.local --experimental-strip-types scripts/seed-clinic-demo.ts
+psql "$DATABASE_URL_UNPOOLED" -X --single-transaction --set ON_ERROR_STOP=1 --file schema.sql
 ```
 
-## Tekshiruv
+Android, Telegram and AI provider setup is in the [Uzbek guide](docs/README.uz.md).
+
+## Tests
 
 ```bash
 npm run verify
-npm exec playwright install chromium
-SHIFO_E2E_DATABASE_URL="$DATABASE_URL" SHIFO_ENV_ID=final-preview npm run e2e
+npm run e2e
+uv run --project services/telegram_bot --locked pytest services/telegram_bot/tests
 ```
 
-Playwright lokal serverda alohida sessiya kaliti bilan ishlaydi. Standart brauzer smoke sessiya va rol almashishini tekshiradi. Reja, bemor qaydi va shifokor ko‘rigi testlari `npm run verify` yasagan production buildni ishlatadi. Bu testlar uchun `SHIFO_E2E_DATABASE_URL` ga `shifohalqa-final` bazasini va `SHIFO_ENV_ID=final-preview` ni bering. Har bir test yangi sintetik ish joyidan foydalanadi. Ochiq relizni veb-interfeysda alohida sintetik sessiya bilan tekshiring.
+`verify` runs types, lint, unit tests and a production build. Without a database, `e2e` runs only the session and exercise tests; set `SHIFO_E2E_DATABASE_URL` to an isolated test database for the rest.
 
-Ma’lumotlar bazasi bilan E2E Python servisini ham ishga tushiradi. Avval `uv sync --project services/telegram_bot --locked` bilan uning bog‘liqliklarini o‘rnating. Python unit testlari uchun `uv run --project services/telegram_bot --locked pytest services/telegram_bot/tests` ishlating. E2E Telegramga chiqmasdan, bitta sintetik chatga bog‘langan navbatni izolyatsiyalangan `shifohalqa-final` bazasida sinaydi.
+On 22 December 2026: 203 unit tests, 22 bot tests and 31 browser tests passed. One browser test that needs live AI credentials was skipped.
 
-Jonli DoriMos brauzer sinovi uchun `SHIFO_E2E_LIVE_DORIMOS=1` va tanlangan provayder kalitlari kerak. `CLOUDFLARE_ACCOUNT_ID` va `CLOUDFLARE_API_TOKEN` berilsa, Clef quti sifatini tekshiradi, Clairic Flash yozuvni o‘qiydi. Cloudflare ishlamay qolsa, `GEMINI_API_KEY` va `OPENROUTER_API_KEY` bilan Gemini Decisions + OpenRouter yo‘li ishlaydi. Xira yoki noaniq namuna qayta olishga yuboriladi. `DORIMOS_PROVIDER=gemini` o‘sha yo‘lni bevosita tanlaydi. Standart E2E tashqi AI provayderlarini chaqirmaydi. Sintetik quti benchmarkini quyidagi buyruq bilan takrorlash mumkin. [Benchmark qaydlari](docs/BENCHMARK.md)
+## Known limits
 
-```bash
-node --env-file=.env.local node_modules/vite-node/vite-node.mjs scripts/dorimos-benchmark.ts
-```
+- This is a prototype, not a medical device. It has had no clinical trial, and the demo is meant for synthetic data only.
+- Camera accuracy is unmeasured beyond public sample clips. Results on other people, phones and lighting are unknown.
+- The server checks measurement quality but trusts the numbers a client sends, so L3 is not proof against a modified client.
+- In the last [box-reading benchmark](docs/BENCHMARK.md), 7 of 10 synthetic images gave the expected result. The other three were readable boxes sent for a retake.
+- Each demo workspace has one doctor and one patient, and old workspaces are not deleted automatically.
 
-`npm run dev` va `npm run build` boshlanishida pin qilingan MediaPipe paketidan WASM fayllari `public/models/wasm/` ga ko‘chiriladi. Lite model repoda saqlanadi. [Kamera va klip sinovi](docs/BENCHMARK.md)
+## More
 
-## Telegram bot va Mini App (`/tg`)
-
-Bot Python 3.12–3.14 va `aiogram==3.31.0` servisida ishlaydi (`services/telegram_bot`). Veb-ilova `TELEGRAM_BOT_USERNAME` va `TELEGRAM_BOT_TOKEN` orqali Telegram `initData` imzosini tekshirib, Telegram Web/Desktop/Mobile iframe’larida kukisiz ishlaydigan qisqa muddatli `tgm1.` Bearer tokenini chiqaradi (`POST /api/telegram/auth`). Bot esa `TELEGRAM_BOT_SERVICE_SECRET` + `X-Telegram-Chat-Id` bilan Next.js `/api/telegram/bridge` ko‘prigiga murojaat qiladi.
-
-- **Mini App (`/tg`):** Telegram SDK `themeParams`/`colorScheme` (Light/Dark), `safeAreaInset`, `MainButton`/`SecondaryButton`/`BackButton`, `HapticFeedback`, 4 bo‘lim (`Bugun`, `Mashq` — barcha 3 harakat, `Hisobot` — 7 kunlik L4 brief va trend, `Maxfiylik` — chat tafsilotlari opt-in/opt-out va Yaqinim havolasi) hamda 1-click Demo kirishi.
-- **Bot buyruqlari:** `/start`, `/bugun` (semantik `success`/`primary`/`danger` tugmalar + joyida `EditMessageText` ko‘p-doza kartasi), `/bosim 135/85`, `/qadam 4800`, `/hisobot`, `/maxfiylik`, `/mashq`, `/ilova`, `/stop`. Sukut bo‘yicha chat maxfiyligi himoyalangan (tafsilotlar faqat opt-in dan keyin ko‘rinadi).
-
-ShifoHalqaning alohida bot nomi `shifohalqa_bot`. Jonli webhook boshqaruvi uchun `services/telegram_bot/.env.local` ishlatiladi. Lokal sinov uchun `.env.test.local` da alohida test bazasi va test botini belgilang yoki repodagi mock transport bilan E2E’ni ishga tushiring. Bot tokenini xizmatning maxfiy sozlamasida saqlang. Yangilash zarur bo‘lsa, BotFather’dan yangi token oling. [Telegram token yo‘riqnomasi](https://core.telegram.org/bots/features#generating-an-authentication-token)
-
-Servis veb-ilovadan alohida doimiy jarayon sifatida ishlaydi. Lokal ishga tushirish quyidagicha.
-
-```bash
-cd services/telegram_bot
-uv sync --locked
-uv run --locked --env-file .env.test.local python -m shifo_telegram
-```
-
-Servis tashqi proksi orqali ochilganda `TELEGRAM_HOST=0.0.0.0` va hostingdagi ichki portga mos `TELEGRAM_PORT` ni belgilang. `/healthz` jarayon ishlayotganini ko‘rsatadi. Python servisiga ommaviy HTTPS manzil berilgach, `TELEGRAM_WEBHOOK_URL` ni uning to‘liq `/api/telegram/webhook` manziliga belgilang. Quyidagi buyruqlar shu katalogda ishlaydi. `--status` joriy webhookni tekshiradi. `--register` alohida botni yangi servisga ulaydi. Botda boshqa faol webhook bo‘lsa, skript uni saqlaydi.
-
-```bash
-uv run --locked --env-file .env.local python -m shifo_telegram.webhook --status
-uv run --locked --env-file .env.local python -m shifo_telegram.webhook --register
-```
-
-Shifokor sahifasida «Telegramni ulash»ni bosing va hosil bo‘lgan havolani shaxsiy chatda oching. `/bugun` ShifoHalqa havolasini beradi. Shifokor veb-ilovada yoki `/stop` orqali ulanishni uzishi mumkin. Bot xabaridagi ilova havolasi o‘sha brauzerdagi mavjud demo sessiyasidan foydalanadi. [Telegram kontrakti](docs/INTERFACES.md#telegram)
-
-### Railway relizi
-
-Railway’da `shifohalqa-telegram` shu GitHub reposining `main` branchiga ulangan. Root Directory `/services/telegram_bot`. Railpack `uv.lock` orqali bog‘liqliklarni o‘rnatadi. Singapore’da bitta replika doimiy ishlaydi va healthcheck `/healthz` ni tekshiradi. Start Command quyidagicha. [Railway monorepo sozlamasi](https://docs.railway.com/deployments/monorepo)
-
-```sh
-sh -c 'TELEGRAM_HOST=0.0.0.0 TELEGRAM_PORT="$PORT" exec python -m shifo_telegram'
-```
-
-Railway Variables ichidagi `TELEGRAM_DATABASE_URL` Neon `shifohalqa/main` dagi cheklangan Telegram roliga tegishli. Vercel production `TELEGRAM_BOT_USERNAME=shifohalqa_bot` orqali ikkala rolda bot tugmasini ko‘rsatadi. [Railway deploylari](https://railway.com/project/5b67d2e2-2676-460c-8909-4313a24705df) · [Jonli bot](https://t.me/shifohalqa_bot)
-
-## Android demo
-
-`android/` ni Android Studio’da alohida loyiha sifatida oching. Mustaqil demo oqimida «Bugun» → «Icha olmadim» → «Dori tugadi» → «Qaydni saqlash» → «Qaydni ko‘rish» → «Namuna javobni ochish» ishlaydi. «Ichdim» yo‘li ham bor. Mahalliy qayd qurilmada saqlanadi. «Javoblar» bo‘limidagi «Demoni qayta boshlash» tasdiqdan keyin uni o‘chiradi.
-
-«O‘tirib-turish mashqi» Android jonli kamerasida **MediaPipe Full** ishlaydi. «Video tanlash va tahlil qilish» galereyadagi ikki daqiqagacha bo‘lgan klipni telefonda **MediaPipe Heavy** bilan tahlil qiladi. O‘lchovni tasdiqlasangiz, panelga L2 xulosasi yuboriladi. Kamera xulosasi L3 sifatida baholanadi. Ikkala model APK tarkibida. Kamera to‘xtatilgach, o‘lchovni saqlash, qayta urinish yoki qo‘lda kiritish mumkin. «Og‘riq bor» kamerani darhol yopadi. «Tez yordam · 103» telefon terish ekranini ochadi.
-
-«AI tahlilchi · CDC namunasi» ulangan demo ish joyida serverda `EXERCISE_OPENROUTER_DEMO=true` va `OPENROUTER_API_KEY` bilan ommaviy namunani tahlil qiladi. MP4 so‘roviga OpenRouter 402 qaytarsa, ayni namunaning 9 kadridan foydalanadi va UI buni ko‘rsatadi. Heavy o‘lchovi mavjud bo‘lsa, OpenRouter orqali Baidu solishtiruvni o‘zbekcha izohlaydi. Galereya videosi va kadrlar telefonda qoladi.
-
-JDK 17 yoki undan yangirog‘i, Android SDK API 37 va Build Tools 36.0.0 kerak. Demo Android 8.0 (API 26) yoki undan yangi qurilmaga o‘rnatiladi. Emulyator yoki test qurilmasi ulanganida ikkinchi buyruq UI oqimlarini tekshiradi.
-
-```bash
-cd android
-./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
-./gradlew :app:connectedDebugAndroidTest
-```
-
-Debug APK `android/app/build/outputs/apk/debug/app-debug.apk` faylida hosil bo‘ladi. ARM64 telefon uchun `./gradlew :app:assembleDebug -PshifoAbi=arm64-v8a` bitta arxitekturali kichikroq APK beradi. Emulyator sinovi uchun parametrsiz build ishlating.
-
-### Androidni veb-panelga ulash
-
-Lokal server `DEMO_MODE=true`, `DEMO_ANDROID_ENABLED=true`, `SESSION_SECRET` va ajratilgan test bazasi bilan ishlashi kerak. Debug APK uchun ADB orqali serverni telefonga yo‘naltiring. Bir nechta qurilma ulangan bo‘lsa, `adb -s SERIAL` bilan sinov telefonini tanlang.
-
-```bash
-DEMO_ANDROID_ENABLED=true npm run dev -- --hostname 127.0.0.1 --port 3000
-```
-
-```bash
-adb reverse tcp:3000 tcp:3000
-```
-
-1. Brauzerda shifokor sifatida kirib, «Android ulash kodini olish»ni bosing. Dori rejasini biriktiring. «Dori tugadi» istisnosini sinash uchun reja shaklida tegishli belgini yoqing.
-2. Androidda «Veb-panelga ulash»ni bosing va bir martalik kodni kiriting. Debug manzil `http://127.0.0.1:3000`. Ommaviy muhitda HTTPS manzil talab qilinadi.
-3. Androidda dori sababini saqlang. Shifokor brauzerda aynan shu qaydni ochib javob beradi. Androiddagi «Javoblar» orqali yoki «Yangilash»ni bosib javobni ko‘ring.
-
-Mashq uchun shifokor veb-panelda «Mashqni biriktirish»ni bosadi. Androidda «O‘tirib-turish mashqi»ni oching va reja chiqqach kamera yoki qo‘lda qayd yo‘lini tanlang. Internet uzilganda ilova «Telefonda saqlandi, hali yuborilmadi»ni ko‘rsatadi. Aloqa tiklangach qayd yuboriladi. Shifokor «Mashq qaydlari»dan aynan shu yozuvga javob beradi. Androidda mashq ekranidagi «Yangilash» orqali javob ko‘rinadi.
-
-Sessiya 8 soat amal qiladi. Android uni Keystore orqali shifrlab saqlaydi. Yangi juftlash kodi eski sessiyani tugatadi. Muddati o‘tgan sessiyadagi jo‘natilmagan qayd ayni demo ish joyiga qayta ulangach yuboriladi. [Android API kontrakti](docs/INTERFACES.md#android-demo-api)
-
-## Halollik qoidasi (muzokaraga yopiq)
-**AI o'lchaydi → kod qoidalari bayroq ko'taradi → shifokor qaror qiladi.** Hech qachon "AI isbotladi/tashxis qo'ydi" yozilmaydi; simulyatsiya qismlar ochiq belgilanadi; har submission bilan "what works / what's simulated" + AI-use note keladi.
+- [Product specification](docs/SPEC.md), [engine contracts](docs/INTERFACES.md) and [benchmarks](docs/BENCHMARK.md), in Uzbek
+- `tasks/`, `competition/` and `archive/` hold hackathon planning notes and are kept as history
+- AI coding agents, mainly Codex, were used for implementation, review and testing

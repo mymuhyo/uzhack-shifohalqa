@@ -233,7 +233,7 @@ internal fun ExerciseScreen(
                 }
                 aiCoachAdvice = mobile.requestExerciseCoach(payload)
             } catch (_: MobileFailure) {
-                aiCoachError = "AI murabbiy javob bermadi; lokal biomexanika tahlili ko‘rsatildi."
+                aiCoachError = "Murabbiy javob bermadi; lokal biomexanika tahlili ko‘rsatildi."
             } finally {
                 aiCoachLoading = false
             }
@@ -704,7 +704,7 @@ internal fun ExerciseScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
-                            if (aiCoachLoading) PatientNotice("AI murabbiy maslahat tayyorlamoqda…", tone = ShifoTone.Accent)
+                            if (aiCoachLoading) PatientNotice("Murabbiy maslahat tayyorlamoqda…", tone = ShifoTone.Accent)
                             aiCoachAdvice?.let { advice ->
                                 Text(
                                     "AI murabbiy (${advice.source}${if (advice.model.isNotBlank()) " · ${advice.model}" else ""})",
@@ -717,7 +717,7 @@ internal fun ExerciseScreen(
                             aiCoachError?.let { Text(it, color = colors.inkMuted) }
                             if (mobile != null && !aiCoachLoading) {
                                 TextButton(onClick = { requestCoachForResult(result, activeAnalysisPlan) }) {
-                                    Text("AI murabbiy maslahatini yangilash")
+                                    Text("Maslahatni yangilash")
                                 }
                             }
                             if (plan != null && activeMovement == plan.movement) {

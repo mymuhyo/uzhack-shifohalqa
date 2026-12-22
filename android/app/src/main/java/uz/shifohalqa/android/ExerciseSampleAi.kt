@@ -68,7 +68,7 @@ internal fun ExerciseSampleAi(mobile: MobileWorkspaceModel?, cycles: List<Exerci
                     try {
                         advice = mobile.publicExerciseCoach()
                     } catch (failure: MobileFailure) {
-                        notice = if (failure.kind == MobileFailureKind.Expired) "AI murabbiy uchun veb-panelga qayta ulang."
+                        notice = if (failure.kind == MobileFailureKind.Expired) "Murabbiy uchun veb-panelga qayta ulang."
                             else "Murabbiy javob bermadi. Keyinroq qayta urinib ko‘ring."
                     } finally {
                         busy = false
@@ -106,7 +106,7 @@ internal fun ExerciseSampleAi(mobile: MobileWorkspaceModel?, cycles: List<Exerci
         }
         advice?.let {
             Text(
-                if (it.source == "deterministic_coach") "Qoidaviy murabbiy" else "AI murabbiy · ommaviy namuna",
+                "Qoidaviy murabbiy",
                 color = colors.primary,
                 style = MaterialTheme.typography.labelLarge,
             )

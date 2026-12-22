@@ -255,5 +255,7 @@ This append-only log coordinates handoffs across **Codex**, **OpenCode**, and **
   - `npm test` -> `37` files, `328` tests passed. `npm audit` -> `0` vulnerabilities. Typecheck, lint and production build passed.
   - `npm run e2e` with a database -> `37 passed`, `1 skipped` (live DoriMos needs AI keys).
   - `pytest services/telegram_bot/tests` -> `24 passed`.
-- **Not verified here**: Android build (no SDK in this environment, CI covers it), live AI providers, the Supabase project and the Railway bot.
+- **CI has not run yet**: GitHub created no run for the push to `final`, and Dependabot jobs have been queued since 2026-11-23. Check the Actions settings of the account and repository.
+- **Not verified here**: Android build (no SDK in this environment), live AI providers, the Supabase project and the Railway bot.
+- **Deployed**: pushing `final` updated `shifohalqa-final.vercel.app`. `main` and `shifohalqa.vercel.app` are unchanged.
 - **Open**: `docs/PLAN.md` M7.4. Until the new migration is applied, a second blood-pressure reading on the same day returns an error instead of being saved. Apply it only after the new code is live, because older code relies on the old unique index.

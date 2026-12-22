@@ -2,8 +2,6 @@
 
 **Remote care between clinic visits.** A doctor assigns a home plan, the patient completes it as daily tasks on a phone, and only the exceptions reach the doctor's queue.
 
-[![CI](https://github.com/mymuhyo/uzhack-shifohalqa/actions/workflows/ci.yml/badge.svg)](https://github.com/mymuhyo/uzhack-shifohalqa/actions/workflows/ci.yml)
-
 [**Live demo**](https://shifohalqa.vercel.app) · no sign-up, synthetic data only · Uzbek and English · [O‘zbekcha qo‘llanma](docs/README.uz.md)
 
 Built for UzHack 2026 (Uzbekistan–Malaysia Tech Bridge), Smart Healthcare track, and tidied up afterwards.
@@ -127,7 +125,7 @@ npm run e2e
 uv run --project services/telegram_bot --locked pytest services/telegram_bot/tests
 ```
 
-`verify` runs types, lint, unit tests and a production build. Without a database, `e2e` runs only the session and exercise tests; set `SHIFO_E2E_DATABASE_URL` to an isolated test database for the rest. [CI](.github/workflows/ci.yml) runs all of these and the Android build on every push.
+`verify` runs types, lint, unit tests and a production build. Without a database, `e2e` runs only the session and exercise tests; set `SHIFO_E2E_DATABASE_URL` to an isolated test database for the rest. The [GitHub Actions workflow](.github/workflows/ci.yml) covers the same checks and the Android build.
 
 On 22 December 2026: 328 unit tests, 24 bot tests and 37 browser tests passed. One browser test that needs live AI credentials was skipped.
 

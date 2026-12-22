@@ -906,6 +906,11 @@ export function ExerciseClient({
                   </Button>
                 )}
               </div>
+              {!preview && screen.videoBlob && flaggedCycleEntry && (
+                <p className={styles.modelName}>
+                  {t('Bu tugma faqat shu takrordan olingan kadrlarni serverga va tashqi AI xizmatiga yuboradi. Videoning o‘zi yuborilmaydi.')}
+                </p>
+              )}
               {keyframeStatus.status === 'error' && <p role="status">{t(keyframeStatus.message)}</p>}
               {keyframeStatus.status === 'ready' && (
                 <div className="mt-2 rounded-lg border border-border bg-card p-3 text-sm" role="region" aria-label={t('Kadr AI kuzatuvi')}>

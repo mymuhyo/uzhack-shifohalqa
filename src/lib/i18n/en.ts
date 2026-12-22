@@ -519,6 +519,8 @@ export const english: Record<string, string> = {
     'Take a photo of the medicine box or check one of the demo samples (mg / mcg / g / IU).',
   'Dori qutisini kamera bilan rasmga olib yozuvini tasdiqlang (mg / mkg / g / IU).':
     'Take a photo of the medicine box and confirm its label (mg / mcg / g / IU).',
+  'Bu tugma faqat shu takrordan olingan kadrlarni serverga va tashqi AI xizmatiga yuboradi. Videoning o‘zi yuborilmaydi.':
+    'This button sends only frames from this repetition to the server and an external AI service. The video itself is not sent.',
   'Rasm yozuvni o‘qish uchun serverga va tashqi AI xizmatiga yuboriladi. Server rasmni saqlamaydi. Kadrda shaxsiy ma’lumot, masalan ism yoki retsept, bo‘lmasin.':
     'The photo is sent to the server and an external AI service to read the label. The server does not keep it. Leave personal details such as a name or prescription out of the frame.',
   'Real kamera yoki galereyadan quti rasmi': 'Box photo from the camera or gallery',

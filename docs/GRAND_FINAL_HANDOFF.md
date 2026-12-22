@@ -1,4 +1,4 @@
-# ShifoHalqa — Grand Final Judge Handoff
+# ShifoHalqa — demo walkthrough and disclosures
 
 > **Core safety invariant:** **AI measures, deterministic rules flag, the doctor decides.** AI never diagnoses, prescribes, or overrides doctor decisions. Every record carries its explicit `source`, `ai_mode`, and Evidence Ladder level (`L0`–`L4`).
 
@@ -11,9 +11,9 @@
 
 ---
 
-## 2. Two Judge Walkthrough Stories
+## 2. Two walkthrough stories
 
-### Story 1 — Instant 1-Click Judge Demo (Web + Android + Telegram Mini App)
+### Story 1 — Demo without an account (Web + Android + Telegram Mini App)
 
 1. **Web Doctor (`/doctor`):**
    - Open `/` and click **«Shifokor sifatida kirish»** (creates an isolated `workspaces.is_demo = true` sandbox).
@@ -41,7 +41,7 @@
 2. Available pre-seeded accounts in workspace `d0000000-0000-4000-8000-000000000001`:
    - Doctor: `shifokor@demo.shifohalqa.uz` (`Dr. Kamola Karimova`)
    - Patients: `anvar@demo.shifohalqa.uz`, `malika@demo.shifohalqa.uz`, `rustam@demo.shifohalqa.uz`
-   *(Use the clinic password configured during Supabase Auth seeding; never commit credentials to Git.)*
+   *(The password is whatever you set in `SEED_CLINIC_DEMO_PASSWORD` before seeding; never commit it to Git.)*
 3. Log in on web (`/` clinic login) and/or Android (`POST /api/mobile/v1/login` stateless Supabase JWT), verify doctor-patient isolation, generate & approve a 7-day brief (`L4`), confirm Android offline/real `device_sensor` + `self_report` step separation (`demo_sim` hidden when `isDemo === false`), and verify doctor internal `doctor_note` and `acknowledged_note` never appear in patient/caregiver/mobile responses.
 
 ---

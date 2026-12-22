@@ -22,16 +22,16 @@ Tanlanadigan mashqlar — o‘tirib-turish (`chair_stand`), tirsak bukish (`elbo
 ## O'qish tartibi
 | Fayl | Maqsad |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | Ish chegaralari, branch qoidalari va pushdan oldingi tekshiruvlar |
-| [`docs/GRAND_FINAL_HANDOFF.md`](docs/GRAND_FINAL_HANDOFF.md) | Hakamlar uchun Story 1 + Story 2 tezkor qo‘llanma va halollik deklaratsiyasi |
-| [`docs/PLAN.md`](docs/PLAN.md) | Grand Final M1–M6 bajarish rejasi va gate tekshiruvlari |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Grand Final arxitektura qarorlari (`ADR-001`–`ADR-008`) |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | Interfeys, motion va platformalararo dizayn shartnomasi |
-| [`docs/ROADMAP_V2.md`](docs/ROADMAP_V2.md) | Grand Finaldan keyingi klinik pilot va Fully Agentic Clinical Assistant v2 reja |
-| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Sessiyalararo davomiylik jurnali |
-| [`docs/SPEC.md`](docs/SPEC.md) | Mahsulot + texnik kontrakt: rollar, sxema, AI pipeline, qoidalar |
-| [`docs/INTERFACES.md`](docs/INTERFACES.md) | Engine eksportlari va server integratsiyasi |
-| [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | MediaPipe va AI o‘lchov natijalari |
+| [`AGENTS.md`](../AGENTS.md) | Ish chegaralari, branch qoidalari va pushdan oldingi tekshiruvlar |
+| [`docs/GRAND_FINAL_HANDOFF.md`](GRAND_FINAL_HANDOFF.md) | Ikki demo ssenariysi va cheklovlar |
+| [`docs/PLAN.md`](PLAN.md) | Grand Final M1–M6 bajarish rejasi va gate tekshiruvlari |
+| [`docs/DECISIONS.md`](DECISIONS.md) | Grand Final arxitektura qarorlari (`ADR-001`–`ADR-008`) |
+| [`docs/DESIGN.md`](DESIGN.md) | Interfeys, motion va platformalararo dizayn shartnomasi |
+| [`docs/ROADMAP_V2.md`](ROADMAP_V2.md) | Grand Finaldan keyingi klinik pilot va Fully Agentic Clinical Assistant v2 reja |
+| [`docs/PROGRESS.md`](PROGRESS.md) | Sessiyalararo davomiylik jurnali |
+| [`docs/SPEC.md`](SPEC.md) | Mahsulot + texnik kontrakt: rollar, sxema, AI pipeline, qoidalar |
+| [`docs/INTERFACES.md`](INTERFACES.md) | Engine eksportlari va server integratsiyasi |
+| [`docs/BENCHMARK.md`](BENCHMARK.md) | MediaPipe va AI o‘lchov natijalari |
 
 ## Lokal demo
 
@@ -63,13 +63,13 @@ Playwright lokal serverda alohida sessiya kaliti bilan ishlaydi. Standart brauze
 
 Ma’lumotlar bazasi bilan E2E Python servisini ham ishga tushiradi. Avval `uv sync --project services/telegram_bot --locked` bilan uning bog‘liqliklarini o‘rnating. Python unit testlari uchun `uv run --project services/telegram_bot --locked pytest services/telegram_bot/tests` ishlating. E2E Telegramga chiqmasdan, bitta sintetik chatga bog‘langan navbatni izolyatsiyalangan `shifohalqa-final` bazasida sinaydi.
 
-Jonli DoriMos brauzer sinovi uchun `SHIFO_E2E_LIVE_DORIMOS=1` va tanlangan provayder kalitlari kerak. `CLOUDFLARE_ACCOUNT_ID` va `CLOUDFLARE_API_TOKEN` berilsa, Clef quti sifatini tekshiradi, Clairic Flash yozuvni o‘qiydi. Cloudflare ishlamay qolsa, `GEMINI_API_KEY` va `OPENROUTER_API_KEY` bilan Gemini Decisions + OpenRouter yo‘li ishlaydi. Xira yoki noaniq namuna qayta olishga yuboriladi. `DORIMOS_PROVIDER=gemini` o‘sha yo‘lni bevosita tanlaydi. Standart E2E tashqi AI provayderlarini chaqirmaydi. Sintetik quti benchmarkini quyidagi buyruq bilan takrorlash mumkin. [Benchmark qaydlari](docs/BENCHMARK.md)
+Jonli DoriMos brauzer sinovi uchun `SHIFO_E2E_LIVE_DORIMOS=1` va tanlangan provayder kalitlari kerak. `CLOUDFLARE_ACCOUNT_ID` va `CLOUDFLARE_API_TOKEN` berilsa, Clef quti sifatini tekshiradi, Clairic Flash yozuvni o‘qiydi. Cloudflare ishlamay qolsa, `GEMINI_API_KEY` va `OPENROUTER_API_KEY` bilan Gemini Decisions + OpenRouter yo‘li ishlaydi. Xira yoki noaniq namuna qayta olishga yuboriladi. `DORIMOS_PROVIDER=gemini` o‘sha yo‘lni bevosita tanlaydi. Standart E2E tashqi AI provayderlarini chaqirmaydi. Sintetik quti benchmarkini quyidagi buyruq bilan takrorlash mumkin. [Benchmark qaydlari](BENCHMARK.md)
 
 ```bash
 npm run benchmark:dorimos
 ```
 
-`npm run dev` va `npm run build` boshlanishida pin qilingan MediaPipe paketidan WASM fayllari `public/models/wasm/` ga ko‘chiriladi. Lite model repoda saqlanadi. [Kamera va klip sinovi](docs/BENCHMARK.md)
+`npm run dev` va `npm run build` boshlanishida pin qilingan MediaPipe paketidan WASM fayllari `public/models/wasm/` ga ko‘chiriladi. Lite model repoda saqlanadi. [Kamera va klip sinovi](BENCHMARK.md)
 
 ## Telegram bot va Mini App (`/tg`)
 
@@ -95,7 +95,7 @@ uv run --locked --env-file .env.local python -m shifo_telegram.webhook --status
 uv run --locked --env-file .env.local python -m shifo_telegram.webhook --register
 ```
 
-Shifokor sahifasida «Telegramni ulash»ni bosing va hosil bo‘lgan havolani shaxsiy chatda oching. `/bugun` ShifoHalqa havolasini beradi. Shifokor veb-ilovada yoki `/stop` orqali ulanishni uzishi mumkin. Bot xabaridagi ilova havolasi o‘sha brauzerdagi mavjud demo sessiyasidan foydalanadi. [Telegram kontrakti](docs/INTERFACES.md#telegram)
+Shifokor sahifasida «Telegramni ulash»ni bosing va hosil bo‘lgan havolani shaxsiy chatda oching. `/bugun` ShifoHalqa havolasini beradi. Shifokor veb-ilovada yoki `/stop` orqali ulanishni uzishi mumkin. Bot xabaridagi ilova havolasi o‘sha brauzerdagi mavjud demo sessiyasidan foydalanadi. [Telegram kontrakti](INTERFACES.md#telegram)
 
 ### Railway relizi
 
@@ -143,7 +143,7 @@ adb reverse tcp:3000 tcp:3000
 
 Mashq uchun shifokor veb-panelda «Mashqni biriktirish»ni bosadi. Androidda «O‘tirib-turish mashqi»ni oching va reja chiqqach kamera yoki qo‘lda qayd yo‘lini tanlang. Internet uzilganda ilova «Telefonda saqlandi, hali yuborilmadi»ni ko‘rsatadi. Aloqa tiklangach qayd yuboriladi. Shifokor «Mashq qaydlari»dan aynan shu yozuvga javob beradi. Androidda mashq ekranidagi «Yangilash» orqali javob ko‘rinadi.
 
-Sessiya 8 soat amal qiladi. Android uni Keystore orqali shifrlab saqlaydi. Yangi juftlash kodi eski sessiyani tugatadi. Muddati o‘tgan sessiyadagi jo‘natilmagan qayd ayni demo ish joyiga qayta ulangach yuboriladi. [Android API kontrakti](docs/INTERFACES.md#android-demo-api)
+Sessiya 8 soat amal qiladi. Android uni Keystore orqali shifrlab saqlaydi. Yangi juftlash kodi eski sessiyani tugatadi. Muddati o‘tgan sessiyadagi jo‘natilmagan qayd ayni demo ish joyiga qayta ulangach yuboriladi. [Android API kontrakti](INTERFACES.md#android-demo-api)
 
 ## Halollik qoidasi (muzokaraga yopiq)
 **AI o'lchaydi → kod qoidalari bayroq ko'taradi → shifokor qaror qiladi.** Hech qachon "AI isbotladi/tashxis qo'ydi" yozilmaydi; simulyatsiya qismlar ochiq belgilanadi; har submission bilan "what works / what's simulated" + AI-use note keladi.

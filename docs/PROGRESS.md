@@ -247,3 +247,13 @@ This append-only log coordinates handoffs across **Codex**, **OpenCode**, and **
   - Interactive `SM_S928B` Story 1 (`Demo kodi`) + Story 2 (`Klinika hisobi` Dark Mode) UI walkthrough was paused mid-dialog per user request (`"hozircha android tekshirishni toxtatib tur"`).
   - Separate Railway bot service (`telegram-worker-production-9a286c7e.up.railway.app`) still needs matching `TELEGRAM_BOT_SERVICE_SECRET` + `TELEGRAM_API_BASE_URL=https://shifohalqa-final.vercel.app` + updated `services/telegram_bot` redeploy so live `/bugun`/`/bosim`/`/qadam` bridge commands talk to Vercel Production, followed by live `@muhyo_uzhackbot` Telegram client verification and optional `SHIFO_E2E_LIVE_DORIMOS=1`.
 - **Next Concrete Task**: Sync `TELEGRAM_BOT_SERVICE_SECRET` + `TELEGRAM_API_BASE_URL` on Railway, then resume physical `SM_S928B` Story 1 + Story 2 UI walkthrough and live `@muhyo_uzhackbot` Telegram client tap when ready.
+
+## 2026-12-22 — Portfolio version (M7) — Claude Code
+- **Branch**: `final`, merged with `main` first.
+- **Completed**: clinical alert fixes, password removal, error logging, dependency updates, CI workflow, English interface, README and screenshots. Details are in `docs/PLAN.md` M7 and the commit messages.
+- **Verification** (local, PostgreSQL 16, all 13 migrations applied to an empty database):
+  - `npm test` -> `37` files, `328` tests passed. `npm audit` -> `0` vulnerabilities. Typecheck, lint and production build passed.
+  - `npm run e2e` with a database -> `37 passed`, `1 skipped` (live DoriMos needs AI keys).
+  - `pytest services/telegram_bot/tests` -> `24 passed`.
+- **Not verified here**: Android build (no SDK in this environment, CI covers it), live AI providers, the Supabase project and the Railway bot.
+- **Open**: `docs/PLAN.md` M7.4. Until the new migration is applied, a second blood-pressure reading on the same day returns an error instead of being saved. Apply it only after the new code is live, because older code relies on the old unique index.

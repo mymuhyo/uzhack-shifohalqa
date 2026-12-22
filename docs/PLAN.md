@@ -118,4 +118,13 @@ Evolve existing `android/` Kotlin Compose code incrementally.
 - [~] **M6.2 End-to-end judge walkthrough.** Automated Story 1 + Story 2 E2E (`33 passed`, `1 skipped` live DoriMos), Android Gradle (`assembleDebug`/`lintDebug`/`testDebugUnitTest`/`compileDebugAndroidTestKotlin`), live `https://shifohalqa-final.vercel.app` API smoke (demo `/tg` Bearer auth + clinic `/api/mobile/v1/login` -> `today` `isDemo=false`), and physical `SM_S928B` `ExerciseRecordedVideoTest` (`Full` `16 549 ms` vs `Heavy` `17 940 ms`) passed on `final`; interactive Android phone Story 1 + Story 2 UI smoke (paused per owner request) and live Telegram client tap remain pending.
 - [x] **M6.3 Honest disclosure & evidence.** Verified deterministic fallbacks and zero `doctor_note` leakage, aligned Android `androidTest` for `Full`/`Heavy`, added SSR hydration click-safety regression tests, authored `docs/GRAND_FINAL_HANDOFF.md`, expanded next-phase Agentic roadmap in `docs/ROADMAP_V2.md`, updated `docs/BENCHMARK.md` with measured checks, and logged final verification runs in `docs/PROGRESS.md`.
 
+---
+
+## M7 — Portfolio version (after the competition)
+
+- [x] **M7.1 Clinical fixes.** Repeat same-day readings are stored and flagged, side effects raise a yellow flag, two silent days warn the doctor, low repeats are named low.
+- [x] **M7.2 Security and upkeep.** Shared clinic password removed from code, server errors logged, `npm audit` clean, coach endpoint no longer calls a paid model.
+- [x] **M7.3 Presentation.** English interface, GitHub Actions workflow, updated README and screenshots.
+- [ ] **M7.4 Owner steps.** Deploy the code and the bot, then apply `20261222000100_repeat_vitals_readings.sql`; rotate the demo clinic passwords; choose a license; decide when `final` replaces `main`.
+
 **Deferred to [ROADMAP_V2](ROADMAP_V2.md):** Open clinic self-signup & one-time patient enrollment codes, emailsiz Android-only/Telegram-only onboarding & recovery, authenticated caregivers & clinic teams, `individual`/PAR-Q+, dated `plan_versions` & 7-day retroactive edits/conflict UI, doctor amendment revision threads, per-channel reminder schedulers, full 5-movement fixture pack, automated cron Storage expiry cleanup, experimental Telegram chat widgets, DMED/Asl Belgisi, and the **Fully Agentic Clinical Assistant**.

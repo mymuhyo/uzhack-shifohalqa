@@ -12,7 +12,7 @@ DoriMos’ning alohida Cloudflare oqimi tiniq sintetik quti uchun Clairic Flash 
 
 ## Cloudflare Clef va Clairic Flash
 
-22-noyabr 2026 (MYT) · ajratilgan integratsiya muhitidagi `scripts/dorimos-benchmark.ts` · repodagi 10 ta sintetik quti. Clef sifatni tekshirdi, Clairic Flash o‘qilgan maydonlarni qaytardi. Zaxira provayderi o‘chirilgan edi.
+22-noyabr 2026 (MYT) · ajratilgan integratsiya muhitidagi `scripts/dorimos-benchmark.mts` · repodagi 10 ta sintetik quti. Clef sifatni tekshirdi, Clairic Flash o‘qilgan maydonlarni qaytardi. Zaxira provayderi o‘chirilgan edi.
 
 - Kutilgan natija 10 ta namunadan 7 tasida olindi. To‘rtta o‘qiladigan qutida nom/birlik/kuch mos keldi. Uchta o‘qilmaydigan namuna to‘g‘ri qayta olishga yuborildi.
 - Burchak ostidagi 5 mg, past yorug‘likdagi 5 mg va 20 mg namunalarida ishonch yetarli bo‘lmadi. Tizim ularni qayta olishga yubordi. Bitta so‘rovning vaqti 0,26–1,76 soniya oralig‘ida bo‘ldi. Bu bir martalik sintetik to‘plam natijasi.
@@ -87,7 +87,7 @@ O‘qiladigan 7 ta rasmning barchasida nom, kuch va birlik to‘g‘ri ajratildi
 
 Oldingi ishga tushirishda zaxira modelga vaqt ajratilmaganida 20 mg namuna 12.004 soniyada `manual/timeout` qaytardi. O‘sha ishga tushirishda Hydrogen 5 ta yozuvni, Flash-Lite 1 ta yozuvni o‘qigan. Yangilangan oqimda umumiy 12 soniyaning oxirgi 4 soniyasi zaxira model uchun ajratilgan.
 
-Ilova tasdiqlanmagan OCR natijasini dalilga aylantirmaydi. Bemor tasdiqlagan mos kelmaslik qizil bayroq chiqaradi. Xizmatdan javob kelmasa, bemor quti tekshirilmaganini L0 qilib qayd eta oladi. [Fixture manifesti](../src/lib/dorimos-samples.ts) · [Benchmark buyrug‘i](../scripts/dorimos-benchmark.ts) · [Interactions v1](https://aistudio.google.com/api-reference/interactions-api/create-interaction.md?api-version=v1) · [Decisions](https://aistudio.google.com/docs/decisions-api.md)
+Ilova tasdiqlanmagan OCR natijasini dalilga aylantirmaydi. Bemor tasdiqlagan mos kelmaslik qizil bayroq chiqaradi. Xizmatdan javob kelmasa, bemor quti tekshirilmaganini L0 qilib qayd eta oladi. [Fixture manifesti](../src/lib/dorimos-samples.ts) · [Benchmark buyrug‘i](../scripts/dorimos-benchmark.mts) · [Interactions v1](https://aistudio.google.com/api-reference/interactions-api/create-interaction.md?api-version=v1) · [Decisions](https://aistudio.google.com/docs/decisions-api.md)
 
 ## Android animatsiyalari
 

@@ -66,7 +66,7 @@ Ma’lumotlar bazasi bilan E2E Python servisini ham ishga tushiradi. Avval `uv s
 Jonli DoriMos brauzer sinovi uchun `SHIFO_E2E_LIVE_DORIMOS=1` va tanlangan provayder kalitlari kerak. `CLOUDFLARE_ACCOUNT_ID` va `CLOUDFLARE_API_TOKEN` berilsa, Clef quti sifatini tekshiradi, Clairic Flash yozuvni o‘qiydi. Cloudflare ishlamay qolsa, `GEMINI_API_KEY` va `OPENROUTER_API_KEY` bilan Gemini Decisions + OpenRouter yo‘li ishlaydi. Xira yoki noaniq namuna qayta olishga yuboriladi. `DORIMOS_PROVIDER=gemini` o‘sha yo‘lni bevosita tanlaydi. Standart E2E tashqi AI provayderlarini chaqirmaydi. Sintetik quti benchmarkini quyidagi buyruq bilan takrorlash mumkin. [Benchmark qaydlari](docs/BENCHMARK.md)
 
 ```bash
-node --env-file=.env.local node_modules/vite-node/vite-node.mjs scripts/dorimos-benchmark.ts
+npm run benchmark:dorimos
 ```
 
 `npm run dev` va `npm run build` boshlanishida pin qilingan MediaPipe paketidan WASM fayllari `public/models/wasm/` ga ko‘chiriladi. Lite model repoda saqlanadi. [Kamera va klip sinovi](docs/BENCHMARK.md)

@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { useClinicalClient, useHydrated } from '@/lib/clinical-client-fetch';
 import styles from './telegram-panel.module.css';
+import { useT } from '@/components/language';
 
 type Action = 'pair' | 'disconnect';
 
@@ -28,6 +29,7 @@ export function DoctorTelegramControls({
   isPatient?: boolean;
   initialDetailsEnabled?: boolean;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const hydrated = useHydrated();
   const endpoint = client.bearerToken
@@ -55,25 +57,25 @@ export function DoctorTelegramControls({
       });
       if (response.status === 409 && action === 'pair') {
         setHref(null);
-        setFeedback('Ulanish holati yangilandi.');
+        setFeedback(t('Ulanish holati yangilandi.'));
         refresh();
       } else if (!response.ok) {
         client.hapticNotify('error');
-        setFeedback('Amal bajarilmadi. Qayta urinib ko‘ring.');
+        setFeedback(t('Amal bajarilmadi. Qayta urinib ko‘ring.'));
       } else if (action === 'pair') {
         setHref(await readPairingLink(response));
         client.hapticNotify('success');
-        setFeedback('Ulash havolasi tayyor.');
+        setFeedback(t('Ulash havolasi tayyor.'));
       } else {
         setHref(null);
         setOverrideDetails(false);
         client.hapticNotify('success');
-        setFeedback('Telegram ulanishi bekor qilindi.');
+        setFeedback(t('Telegram ulanishi bekor qilindi.'));
         refresh();
       }
     } catch {
       client.hapticNotify('error');
-      setFeedback('Amal bajarilmadi. Qayta urinib ko‘ring.');
+      setFeedback(t('Amal bajarilmadi. Qayta urinib ko‘ring.'));
     } finally {
       setPending(false);
     }
@@ -91,7 +93,7 @@ export function DoctorTelegramControls({
       });
       if (!response.ok) {
         client.hapticNotify('error');
-        setFeedback('Maxfiylik sozlamasini yangilab bo‘lmadi.');
+        setFeedback(t('Maxfiylik sozlamasini yangilab bo‘lmadi.'));
         return;
       }
       const data = (await response.json()) as { detailsEnabled?: boolean };
@@ -100,13 +102,13 @@ export function DoctorTelegramControls({
       client.hapticNotify('success');
       setFeedback(
         saved
-          ? 'Chatda batafsil xabarlar yoqildi.'
-          : 'Chat xabarlari maxfiy (umumiy) rejimga o‘tkazildi.',
+          ? t('Chatda batafsil xabarlar yoqildi.')
+          : t('Chat xabarlari maxfiy (umumiy) rejimga o‘tkazildi.'),
       );
       refresh();
     } catch {
       client.hapticNotify('error');
-      setFeedback('Maxfiylik sozlamasini yangilab bo‘lmadi.');
+      setFeedback(t('Maxfiylik sozlamasini yangilab bo‘lmadi.'));
     } finally {
       setPending(false);
     }
@@ -116,26 +118,26 @@ export function DoctorTelegramControls({
   return (
     <div className={styles.controls}>
       <p role="status">
-        {refreshing ? 'Ulanish tekshirilmoqda…' : connected ? 'Telegram ulangan.' : 'Telegram ulanmagan.'}
+        {refreshing ? t('Ulanish tekshirilmoqda…') : connected ? t('Telegram ulangan.') : t('Telegram ulanmagan.')}
         {feedback && ` ${feedback}`}
       </p>
       {pairing && (
         <>
-          <p>Havola 10 daqiqa amal qiladi. Telegramda Start tugmasini bosing, so‘ng ulanish holatini tekshiring.</p>
+          <p>{t('Havola 10 daqiqa amal qiladi. Telegramda Start tugmasini bosing, so‘ng ulanish holatini tekshiring.')}</p>
           <a className="text-action" href={pairing} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-            Telegramda ulashni yakunlash
+            {t('Telegramda ulashni yakunlash')}
           </a>
         </>
       )}
       <div className={styles.actions}>
         {!connected && (
           <button className="text-action" type="button" disabled={busy} onClick={() => void change('pair')}>
-            {pairing ? 'Yangi ulash havolasi' : 'Telegramni ulash'}
+            {pairing ? t('Yangi ulash havolasi') : t('Telegramni ulash')}
           </button>
         )}
         {(connected || pairing) && (
           <button className="text-action" type="button" disabled={busy} onClick={() => void change('disconnect')}>
-            {connected ? 'Telegramni uzish' : 'Ulashni bekor qilish'}
+            {connected ? t('Telegramni uzish') : t('Ulashni bekor qilish')}
           </button>
         )}
         {pairing && (
@@ -148,7 +150,7 @@ export function DoctorTelegramControls({
               refresh();
             }}
           >
-            Ulanishni tekshirish
+            {t('Ulanishni tekshirish')}
           </button>
         )}
       </div>
@@ -162,7 +164,7 @@ export function DoctorTelegramControls({
                 <ShieldOff className="size-4 text-muted-foreground" aria-hidden="true" />
               )}
               <span>
-                {detailsEnabled ? 'Chatda batafsil xabarlar: Yoqilgan' : 'Chatda batafsil xabarlar: O‘chiq (maxfiy)'}
+                {detailsEnabled ? t('Chatda batafsil xabarlar: Yoqilgan') : t('Chatda batafsil xabarlar: O‘chiq (maxfiy)')}
               </span>
             </span>
             <button
@@ -172,13 +174,13 @@ export function DoctorTelegramControls({
               disabled={busy}
               onClick={() => void toggleDetails()}
             >
-              {detailsEnabled ? 'Maxfiy rejimga o‘tkazish' : 'Batafsil xabarlarni yoqish'}
+              {detailsEnabled ? t('Maxfiy rejimga o‘tkazish') : t('Batafsil xabarlarni yoqish')}
             </button>
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
             {detailsEnabled
-              ? 'Telegram bot chatida dori nomlari, 7 kunlik qisqa xulosa va L4 shifokor javoblari ko‘rsatiladi.'
-              : 'Sukut bo‘yicha chatda dori nomi va javob matni yashiriladi; faqat umumiy xabar va Mini App havolasi yuboriladi.'}
+              ? t('Telegram bot chatida dori nomlari, 7 kunlik qisqa xulosa va L4 shifokor javoblari ko‘rsatiladi.')
+              : t('Sukut bo‘yicha chatda dori nomi va javob matni yashiriladi; faqat umumiy xabar va Mini App havolasi yuboriladi.')}
           </p>
         </div>
       )}

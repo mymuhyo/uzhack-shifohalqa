@@ -10,6 +10,7 @@ import { useClinicalClient, useHydrated } from '@/lib/clinical-client-fetch';
 import { dorimosResponse, formatBoxLabel, type dorimosInput } from '@/lib/dorimos-contract';
 import { dorimosSamples, type DorimosSampleId } from '@/lib/dorimos-samples';
 import styles from './patient-clinical.module.css';
+import { useT } from '@/components/language';
 
 const options = Object.values(dorimosSamples).filter((sample) => sample.demo);
 const maxEdgePx = 1280;
@@ -46,6 +47,7 @@ export function DorimosCheck({
   isDemo?: boolean;
   deferred?: boolean;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const hydrated = useHydrated();
   const endpoint = client.bearerToken ? '/api/clinical/dorimos' : (isDemo ? '/api/demo/dorimos' : '/api/clinical/dorimos');
@@ -65,35 +67,35 @@ export function DorimosCheck({
     switch (result.status) {
       case 'needs_confirmation':
         setConfirmation(result);
-        setMessage(`Qutidan o‘qildi · ${formatBoxLabel(result.reading.label)}. Yozuvni rasm bilan solishtiring.`);
+        setMessage(t(`Qutidan o‘qildi · ${formatBoxLabel(result.reading.label)}. Yozuvni rasm bilan solishtiring.`));
         break;
       case 'retake':
-        setMessage('Quti yozuvini ishonchli o‘qib bo‘lmadi. Yaqinroq, yorug‘roq rasmga oling yoki boshqa namuna tanlang.');
+        setMessage(t('Quti yozuvini ishonchli o‘qib bo‘lmadi. Yaqinroq, yorug‘roq rasmga oling yoki boshqa namuna tanlang.'));
         break;
       case 'manual':
         setMessage(action === 'manual'
-          ? 'Qaydni saqlab bo‘lmadi. Qayta urinib ko‘ring.'
-          : 'Avtomatik tekshiruv hozir ishlamadi. Qayta urinib ko‘ring yoki qo‘lda qayd eting.');
+          ? t('Qaydni saqlab bo‘lmadi. Qayta urinib ko‘ring.')
+          : t('Avtomatik tekshiruv hozir ishlamadi. Qayta urinib ko‘ring yoki qo‘lda qayd eting.'));
         break;
       case 'saved':
       case 'already_saved':
         setSaved(true);
         client.hapticNotify('success');
-        setMessage(action === 'defer' ? 'Quti tekshiruvi keyinroqqa qoldirildi.' : 'Quti qaydi saqlandi.');
+        setMessage(action === 'defer' ? t('Quti tekshiruvi keyinroqqa qoldirildi.') : t('Quti qaydi saqlandi.'));
         client.refresh();
         break;
       case 'expired':
         setConfirmation(null);
-        setMessage('Tasdiqlash muddati tugagan. Qutini qayta tekshiring.');
+        setMessage(t('Tasdiqlash muddati tugagan. Qutini qayta tekshiring.'));
         break;
       default:
-        setMessage('Bu qayd hozir qabul qilinmaydi. Sahifani yangilang.');
+        setMessage(t('Bu qayd hozir qabul qilinmaydi. Sahifani yangilang.'));
     }
   }
 
   async function send(input: z.infer<typeof dorimosInput>) {
     setPending(true);
-    setMessage(input.action === 'scan' ? 'Quti yozuvi tekshirilmoqda…' : 'Qayd saqlanmoqda…');
+    setMessage(input.action === 'scan' ? t('Quti yozuvi tekshirilmoqda…') : t('Qayd saqlanmoqda…'));
     if (input.action === 'scan') setConfirmation(null);
     try {
       const response = await client.fetchJson(endpoint, {
@@ -103,7 +105,7 @@ export function DorimosCheck({
       const result = dorimosResponse.parse(await response.json());
       applyResult(result, input.action);
     } catch {
-      setMessage('Aloqa uzildi. Qayta urinib ko‘ring.');
+      setMessage(t('Aloqa uzildi. Qayta urinib ko‘ring.'));
     } finally {
       setPending(false);
     }
@@ -115,7 +117,7 @@ export function DorimosCheck({
     if (!file) return;
     setPending(true);
     setConfirmation(null);
-    setMessage('Kamera rasmi tekshirilmoqda…');
+    setMessage(t('Kamera rasmi tekshirilmoqda…'));
     try {
       const prepared = await prepareCameraJpeg(file);
       if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
@@ -129,7 +131,7 @@ export function DorimosCheck({
       const result = dorimosResponse.parse(await response.json());
       applyResult(result, 'confirm');
     } catch {
-      setMessage('Rasmni yuborib bo‘lmadi. PNG yoki JPEG rasm tanlang.');
+      setMessage(t('Rasmni yuborib bo‘lmadi. PNG yoki JPEG rasm tanlang.'));
     } finally {
       setPending(false);
     }
@@ -137,16 +139,16 @@ export function DorimosCheck({
 
   return (
     <details className={`${styles.controls} ${styles.disclosure}`}>
-      <summary>{deferred ? 'DoriMos · qutini hozir tekshirish' : 'DoriMos · qutini tekshirish'}</summary>
+      <summary>{deferred ? t('DoriMos · qutini hozir tekshirish') : t('DoriMos · qutini tekshirish')}</summary>
       <div className={styles.fields}>
         <p className="text-sm text-muted-foreground">
           {isDemo
-            ? 'Dori qutisini real kamera bilan rasmga oling yoki tayyor demo namunalaridan birini tekshiring (mg / mkg / g / IU).'
-            : 'Dori qutisini kamera bilan rasmga olib yozuvini tasdiqlang (mg / mkg / g / IU).'}
+            ? t('Dori qutisini real kamera bilan rasmga oling yoki tayyor demo namunalaridan birini tekshiring (mg / mkg / g / IU).')
+            : t('Dori qutisini kamera bilan rasmga olib yozuvini tasdiqlang (mg / mkg / g / IU).')}
         </p>
         {available && (
           <p className="text-sm text-muted-foreground">
-            Rasm yozuvni o‘qish uchun serverga va tashqi AI xizmatiga yuboriladi. Server rasmni saqlamaydi. Kadrda shaxsiy ma’lumot, masalan ism yoki retsept, bo‘lmasin.
+            {t('Rasm yozuvni o‘qish uchun serverga va tashqi AI xizmatiga yuboriladi. Server rasmni saqlamaydi. Kadrda shaxsiy ma’lumot, masalan ism yoki retsept, bo‘lmasin.')}
           </p>
         )}
         {available ? (
@@ -154,7 +156,7 @@ export function DorimosCheck({
             <div className={styles.fields}>
               <label htmlFor={`dorimos-camera-${taskId}`} className="flex items-center gap-1.5 text-sm font-semibold">
                 <Camera className="size-4 text-primary" aria-hidden="true" />
-                <span>Real kamera yoki galereyadan quti rasmi</span>
+                <span>{t('Real kamera yoki galereyadan quti rasmi')}</span>
               </label>
               <input
                 id={`dorimos-camera-${taskId}`}
@@ -167,7 +169,7 @@ export function DorimosCheck({
               />
               {photoPreviewUrl && (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img alt="Yuklangan dori qutisi" src={photoPreviewUrl} className={styles.boxImage} />
+                <img alt={t('Yuklangan dori qutisi')} src={photoPreviewUrl} className={styles.boxImage} />
               )}
             </div>
             {isDemo && (
@@ -179,7 +181,7 @@ export function DorimosCheck({
                 }}
               >
                 <label htmlFor={`dorimos-${taskId}`} className="text-sm font-semibold">
-                  Namuna rasmi
+                  {t('Namuna rasmi')}
                 </label>
                 <NativeSelect
                   id={`dorimos-${taskId}`}
@@ -195,12 +197,12 @@ export function DorimosCheck({
                 >
                   {options.map(({ id, label }) => (
                     <option key={id} value={id}>
-                      {label}
+                      {t(label)}
                     </option>
                   ))}
                 </NativeSelect>
                 <Image
-                  alt={`Demo qutisi · ${sample.label}`}
+                  alt={t(`Demo qutisi · ${sample.label}`)}
                   src={sample.imagePath}
                   width={800}
                   height={500}
@@ -210,19 +212,19 @@ export function DorimosCheck({
                 />
                 <Button type="submit" size="lg" className="w-full" disabled={pending || saved}>
                   {pending ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <ScanLine data-icon="inline-start" aria-hidden="true" />}
-                  <span>Rasmni o‘qish</span>
+                  <span>{t('Rasmni o‘qish')}</span>
                 </Button>
               </form>
             )}
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Rejada qutining kuchi ko‘rsatilmagan. Qutini qo‘lda qayd etishingiz mumkin.
+            {t('Rejada qutining kuchi ko‘rsatilmagan. Qutini qo‘lda qayd etishingiz mumkin.')}
           </p>
         )}
 
         <p role="status" className="text-sm font-medium text-foreground">
-          {message}
+          {t(message)}
         </p>
 
         {confirmation && !saved && (
@@ -234,7 +236,7 @@ export function DorimosCheck({
               onClick={() => void send({ action: 'confirm', taskId, token: confirmation.token })}
             >
               <Check data-icon="inline-start" aria-hidden="true" />
-              <span>Qutidagi yozuvni tasdiqlash</span>
+              <span>{t('Qutidagi yozuvni tasdiqlash')}</span>
             </Button>
             <Button
               type="button"
@@ -243,11 +245,11 @@ export function DorimosCheck({
               disabled={pending}
               onClick={() => {
                 setConfirmation(null);
-                setMessage('Yozuv tasdiqlanmadi. Boshqa rasm oling yoki qo‘lda qayd eting.');
+                setMessage(t('Yozuv tasdiqlanmadi. Boshqa rasm oling yoki qo‘lda qayd eting.'));
               }}
             >
               <X data-icon="inline-start" aria-hidden="true" />
-              <span>Yozuvni rad etish</span>
+              <span>{t('Yozuvni rad etish')}</span>
             </Button>
           </div>
         )}
@@ -261,7 +263,7 @@ export function DorimosCheck({
               onClick={() => void send({ action: 'defer', taskId })}
             >
               <Clock className="size-3.5" aria-hidden="true" />
-              <span>Keyinroq</span>
+              <span>{t('Keyinroq')}</span>
             </button>
           )}
           <button
@@ -270,7 +272,7 @@ export function DorimosCheck({
             disabled={!hydrated || pending || saved}
             onClick={() => void send({ action: 'manual', taskId })}
           >
-            Tekshirilmaganini qo‘lda qayd etish · L0
+            {t('Tekshirilmaganini qo‘lda qayd etish · L0')}
           </button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { CheckCheck, Loader2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/components/language';
 
 export function DoctorFollowupAckForm({
   followupId,
@@ -20,6 +21,7 @@ export function DoctorFollowupAckForm({
   isDemo: boolean;
   patientId: string | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const [note, setNote] = useState('');
   const [pending, setPending] = useState(false);
@@ -40,13 +42,13 @@ export function DoctorFollowupAckForm({
         }),
       });
       if (!response.ok) {
-        toast.error('Nazoratni yopib bo‘lmadi.');
+        toast.error(t('Nazoratni yopib bo‘lmadi.'));
         return;
       }
-      toast.success('Nazorat shifokor tomonidan yopildi.');
+      toast.success(t('Nazorat shifokor tomonidan yopildi.'));
       router.refresh();
     } catch {
-      toast.error('Tarmoq xatosi.');
+      toast.error(t('Tarmoq xatosi.'));
     } finally {
       setPending(false);
     }
@@ -64,7 +66,7 @@ export function DoctorFollowupAckForm({
       <div className="flex flex-col gap-1.5 rounded-lg border border-dashed border-border bg-secondary/45 p-2.5">
         <label htmlFor={noteId} className="flex items-center gap-1.5 text-sm font-semibold">
           <Lock className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <span>Ichki izoh (ixtiyoriy)</span>
+          <span>{t('Ichki izoh (ixtiyoriy)')}</span>
         </label>
         <Input
           id={noteId}
@@ -72,13 +74,13 @@ export function DoctorFollowupAckForm({
           maxLength={500}
           value={note}
           onChange={(e) => setNote(e.currentTarget.value)}
-          placeholder="Masalan: bemor bilan telefon orqali bog‘landim"
+          placeholder={t('Masalan: bemor bilan telefon orqali bog‘landim')}
         />
       </div>
       <div>
         <Button type="submit" disabled={pending}>
           {pending ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <CheckCheck data-icon="inline-start" aria-hidden="true" />}
-          <span>Bog‘landim · Nazoratni yopish</span>
+          <span>{t('Bog‘landim · Nazoratni yopish')}</span>
         </Button>
       </div>
     </form>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, CheckCircle2, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/components/language';
 
 export function CaregiverAckButton({
   token,
@@ -14,6 +15,7 @@ export function CaregiverAckButton({
   kind: 'supply_on_the_way' | 'checked_in';
   initialAckAt: string | null;
 }) {
+  const t = useT();
   const [ackAt, setAckAt] = useState<string | null>(initialAckAt);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,18 +33,18 @@ export function CaregiverAckButton({
       const data = (await response.json()) as { createdAt?: string };
       setAckAt(data.createdAt ?? new Date().toISOString());
     } catch {
-      setError('Tasdiqni yuborib bo‘lmadi. Sahifani yangilab qayta urinib ko‘ring.');
+      setError(t('Tasdiqni yuborib bo‘lmadi. Sahifani yangilab qayta urinib ko‘ring.'));
     } finally {
       setBusy(false);
     }
   }
 
   const buttonLabel = kind === 'supply_on_the_way'
-    ? 'Xabar oldim — yordam beramiz'
-    : 'Xabar oldim — bog‘lanamiz';
+    ? t('Xabar oldim — yordam beramiz')
+    : t('Xabar oldim — bog‘lanamiz');
   const confirmedText = kind === 'supply_on_the_way'
-    ? 'Tasdiq yuborildi: yaqiningiz yordam tayyorlanayotganini ko‘radi.'
-    : 'Tasdiq yuborildi: yaqiningiz bog‘lanishingizni ko‘radi.';
+    ? t('Tasdiq yuborildi: yaqiningiz yordam tayyorlanayotganini ko‘radi.')
+    : t('Tasdiq yuborildi: yaqiningiz bog‘lanishingizni ko‘radi.');
 
   if (ackAt) {
     return (
@@ -54,7 +56,7 @@ export function CaregiverAckButton({
         role="status"
       >
         <CheckCircle2 className="size-4 shrink-0 text-[var(--ok)]" aria-hidden="true" />
-        <span>{confirmedText}</span>
+        <span>{t(confirmedText)}</span>
       </motion.p>
     );
   }
@@ -63,11 +65,11 @@ export function CaregiverAckButton({
     <div className="mt-3 flex flex-col gap-2">
       <Button type="button" size="lg" className="w-full" disabled={busy} onClick={() => void sendAck()}>
         {busy ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <Check data-icon="inline-start" aria-hidden="true" />}
-        <span>{busy ? 'Yuborilmoqda…' : buttonLabel}</span>
+        <span>{busy ? t('Yuborilmoqda…') : buttonLabel}</span>
       </Button>
       {error && (
         <p className="notice" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

@@ -24,6 +24,7 @@ import { PatientClinical } from './patient-clinical';
 import { PatientExerciseCard } from './patient-exercise-card';
 import { DoctorTelegramPanel, PatientTelegramPanel } from './telegram-panel';
 import { loggedFallback } from '@/lib/log-error';
+import { getT } from '@/lib/i18n/server';
 
 const titles = { doctor: 'Shifokor sahifasi', patient: 'Bemor sahifasi' };
 const feedback = {
@@ -42,6 +43,7 @@ export async function DemoRolePage({
   result?: string | string[];
   patientId?: string | string[];
 }) {
+  const t = await getT();
   const ctx = await resolveRolePageContext(role, patientId);
   if (!ctx) redirect('/');
 
@@ -96,25 +98,25 @@ export async function DemoRolePage({
   return (
     <main className="frame content" id="content" tabIndex={-1}>
       <div className="flex flex-wrap items-center gap-2.5">
-        <h1>{titles[role]}</h1>
+        <h1>{t(titles[role])}</h1>
         <Badge variant={isDemo ? 'secondary' : 'ok'}>
-          {isDemo ? 'Sintetik Judge Demo' : 'Klinika sessiyasi'}
+          {isDemo ? t('Sintetik demo') : t('Klinika sessiyasi')}
         </Badge>
       </div>
       <p className="lede">
-        {actorName} · {isDemo ? 'Namuna foydalanuvchi' : role === 'doctor' ? `Tanlangan bemor: ${patientName}` : 'Klinika bemori'}
+        {t(actorName)} · {isDemo ? t('Namuna foydalanuvchi') : role === 'doctor' ? t(`Tanlangan bemor: ${patientName}`) : t('Klinika bemori')}
       </p>
 
-      <div className="sticky-bar" role="region" aria-label="Tezkor boshqaruv">
+      <div className="sticky-bar" role="region" aria-label={t('Tezkor boshqaruv')}>
         {role === 'patient' && (
           <>
             <a className="emergency" href="tel:103">
               <PhoneCall className="size-4" aria-hidden="true" />
-              <span>Tez yordam · 103</span>
+              <span>{t('Tez yordam · 103')}</span>
             </a>
             <a className="emergency" href="#urgent-report-section">
               <AlertOctagon className="size-4" aria-hidden="true" />
-              <span>Og‘riq bor</span>
+              <span>{t('Og‘riq bor')}</span>
             </a>
           </>
         )}
@@ -122,26 +124,26 @@ export async function DemoRolePage({
           <form action="/api/demo/login" method="post">
             <button className="switch-chip" type="submit" name="role" value={otherRole}>
               <ArrowRightLeft className="size-3.5 text-primary" aria-hidden="true" />
-              <span>{role === 'doctor' ? 'Bemor sifatida ko‘rish ↗' : 'Shifokor sifatida ko‘rish ↗'}</span>
+              <span>{role === 'doctor' ? t('Bemor sifatida ko‘rish ↗') : t('Shifokor sifatida ko‘rish ↗')}</span>
             </button>
           </form>
         )}
         {role === 'patient' ? (
           <>
-            <Link className="text-action" href="/patient/exercise">Mashq</Link>
-            <a className="text-action" href="#daily-steps-title">Qadamlar</a>
-            <a className="text-action" href="#caregiver-title">Yaqinim</a>
+            <Link className="text-action" href="/patient/exercise">{t('Mashq')}</Link>
+            <a className="text-action" href="#daily-steps-title">{t('Qadamlar')}</a>
+            <a className="text-action" href="#caregiver-title">{t('Yaqinim')}</a>
           </>
         ) : (
           <>
-            <a className="text-action" href="#queue-heading">Navbat</a>
-            <a className="text-action" href="#exercise-heading">Mashq</a>
+            <a className="text-action" href="#queue-heading">{t('Navbat')}</a>
+            <a className="text-action" href="#exercise-heading">{t('Mashq')}</a>
           </>
         )}
-        <Link className="text-action" href="/">Rolni almashtirish</Link>
+        <Link className="text-action" href="/">{t('Rolni almashtirish')}</Link>
         {role === 'doctor' && view && (
           <span className={`status-pill ms-auto ${openFlagsCount > 0 ? 'status-warn' : 'status-ok'}`}>
-            Ochiq murojaatlar: {openFlagsCount}
+            {t(`Ochiq murojaatlar: ${openFlagsCount}`)}
           </span>
         )}
       </div>
@@ -150,11 +152,11 @@ export async function DemoRolePage({
         <DoctorPatientSwitcher patients={assignedPatients} selectedPatientId={selectedPatientId} />
       )}
 
-      {message && <p className="notice" role={result === 'already_saved' ? 'status' : 'alert'}>{message}</p>}
+      {message && <p className="notice" role={result === 'already_saved' ? 'status' : 'alert'}>{t(message)}</p>}
 
       {view === null && (isDemo || actor.patientId !== null) && (
         <p className="notice" role={storageUnavailable ? 'alert' : undefined}>
-          {storageUnavailable ? 'Ma’lumotlarni ochib bo‘lmadi. Sahifani qayta yuklang.' : 'Ma’lumotlar bazasi ulanmagan.'}
+          {storageUnavailable ? t('Ma’lumotlarni ochib bo‘lmadi. Sahifani qayta yuklang.') : t('Ma’lumotlar bazasi ulanmagan.')}
         </p>
       )}
 
@@ -211,10 +213,10 @@ export async function DemoRolePage({
       )}
 
       <div className="role-actions">
-        {role === 'patient' && !exercisePlan && <Link className="text-action" href="/patient/exercise">O‘tirib-turish mashqi</Link>}
+        {role === 'patient' && !exercisePlan && <Link className="text-action" href="/patient/exercise">{t('O‘tirib-turish mashqi')}</Link>}
         {isDemo ? (
           <form action="/api/demo/logout" method="post">
-            <button className="text-action" type="submit">Demodan chiqish</button>
+            <button className="text-action" type="submit">{t('Demodan chiqish')}</button>
           </form>
         ) : (
           <AuthLogoutButton />

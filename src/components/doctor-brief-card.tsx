@@ -19,17 +19,8 @@ import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import type { DoctorClinicalBriefView } from '@/lib/ai/clinical-brief-schema';
 import type { ClinicalBrief } from '@/lib/clinical-brief';
-
-const shortTimestamp = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  day: '2-digit',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: 'Asia/Tashkent',
-});
-
-const numberFormat = new Intl.NumberFormat('uz-Latn-UZ');
+import { useT } from '@/components/language';
+import { numberFormat, shortDateTimeFormat } from '@/lib/format';
 
 const toneLabel = {
   ok: 'Me’yor',
@@ -53,6 +44,7 @@ export function DoctorBriefCard({
   initialAiBrief?: DoctorClinicalBriefView | null;
   patientId?: string | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [aiBrief, setAiBrief] = useState<DoctorClinicalBriefView | null>(initialAiBrief);
@@ -92,19 +84,19 @@ export function DoctorBriefCard({
         error?: string;
       };
       if (!response.ok || !body.brief) {
-        setAiError('AI xulosani yaratib bo‘lmadi. Qayta urinib ko‘ring.');
+        setAiError(t('AI xulosani yaratib bo‘lmadi. Qayta urinib ko‘ring.'));
         return;
       }
       setAiBrief(body.brief);
       setDraftReply(body.brief.approvedReplyUz ?? body.brief.doctorDraftUz);
       toast.success(
         body.brief.sourceMode === 'ai'
-          ? '7 kunlik AI xulosa va javob qoralamasi tayyor.'
-          : 'Deterministik zaxira asosida 7 kunlik xulosa tayyor.',
+          ? t('7 kunlik AI xulosa va javob qoralamasi tayyor.')
+          : t('Deterministik zaxira asosida 7 kunlik xulosa tayyor.'),
       );
       router.refresh();
     } catch {
-      setAiError('Tarmoq xatosi. Qayta urinib ko‘ring.');
+      setAiError(t('Tarmoq xatosi. Qayta urinib ko‘ring.'));
     } finally {
       setGenerating(false);
     }
@@ -130,15 +122,15 @@ export function DoctorBriefCard({
         error?: string;
       };
       if (!response.ok || !body.brief) {
-        setAiError('Tasdiqlash saqlanmadi. Matn kamida 5 ta belgi bo‘lsin.');
+        setAiError(t('Tasdiqlash saqlanmadi. Matn kamida 5 ta belgi bo‘lsin.'));
         return;
       }
       setAiBrief(body.brief);
       setDraftReply(body.brief.approvedReplyUz ?? draftReply);
-      toast.success('7 kunlik shifokor javobi L4 darajasida tasdiqlandi.');
+      toast.success(t('7 kunlik shifokor javobi L4 darajasida tasdiqlandi.'));
       router.refresh();
     } catch {
-      setAiError('Tarmoq xatosi. Qayta urinib ko‘ring.');
+      setAiError(t('Tarmoq xatosi. Qayta urinib ko‘ring.'));
     } finally {
       setApproving(false);
     }
@@ -150,38 +142,38 @@ export function DoctorBriefCard({
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const details = target.querySelector('details');
       if (details && !details.open) details.open = true;
-      toast.info(`Manba yozuvi: ${labelUz}`);
+      toast.info(t(`Manba yozuvi: ${labelUz}`));
       return;
     }
-    toast.info(`Manba ID: ${recordId.slice(0, 8)} · ${labelUz}`);
+    toast.info(t(`Manba ID: ${recordId.slice(0, 8)} · ${labelUz}`));
   }
 
   const maxBarRef = Math.max(brief.metrics.maxSystolic ?? 160, 180);
 
   return (
-    <section aria-label="Shifokor uchun tezkor ko‘rsatkichlar va 7 kunlik xulosa">
+    <section aria-label={t('Shifokor uchun tezkor ko‘rsatkichlar va 7 kunlik xulosa')}>
       <div className="kpi-grid">
         <div className="kpi-card">
-          <span className="kpi-label">Shoshilinch ochiq</span>
+          <span className="kpi-label">{t('Shoshilinch ochiq')}</span>
           <strong className="kpi-value">{brief.metrics.openUrgent}</strong>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">Tekshirish navbati</span>
+          <span className="kpi-label">{t('Tekshirish navbati')}</span>
           <strong className="kpi-value">{brief.metrics.openWarning}</strong>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">Oxirgi qon bosimi</span>
-          <strong className="kpi-value">{brief.metrics.latestBp ?? '—'}</strong>
+          <span className="kpi-label">{t('Oxirgi qon bosimi')}</span>
+          <strong className="kpi-value">{t(brief.metrics.latestBp ?? '—')}</strong>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">7 kunlik reja ijrosi</span>
+          <span className="kpi-label">{t('7 kunlik reja ijrosi')}</span>
           <strong className="kpi-value">
             {brief.metrics.adherencePercent === null ? '—' : `${brief.metrics.adherencePercent}%`}
           </strong>
         </div>
         {brief.metrics.stepsToday !== null && (
           <div className="kpi-card">
-            <span className="kpi-label">Bugungi qadamlar</span>
+            <span className="kpi-label">{t('Bugungi qadamlar')}</span>
             <strong className="kpi-value">{numberFormat.format(brief.metrics.stepsToday)}</strong>
           </div>
         )}
@@ -189,38 +181,38 @@ export function DoctorBriefCard({
 
       {brief.metrics.openExerciseFlags > 0 && (
         <p className="notice no-print" role="status">
-          Reabilitatsiya mashqida ko‘rib chiqilmagan {brief.metrics.openExerciseFlags} ta bayroqli qayd bor.{' '}
-          <a href="#exercise-heading">Mashq qaydlariga o‘tish ↓</a>
+          {t(`Reabilitatsiya mashqida ko‘rib chiqilmagan ${brief.metrics.openExerciseFlags} ta bayroqli qayd bor.`)}{' '}
+          <a href="#exercise-heading">{t('Mashq qaydlariga o‘tish ↓')}</a>
         </p>
       )}
 
       <article className="brief-card">
         <div className="brief-header">
           <div>
-            <h2>7 kunlik klinik xulosa</h2>
-            <p className="text-sm text-muted-foreground">{brief.headline}</p>
+            <h2>{t('7 kunlik klinik xulosa')}</h2>
+            <p className="text-sm text-muted-foreground">{t(brief.headline)}</p>
           </div>
           <div className="brief-actions no-print">
             <button type="button" className="switch-chip" onClick={() => void copyBrief()}>
               <Copy className="size-3.5" aria-hidden="true" />
-              <span>{copied ? 'Nusxalandi ✓' : 'Xulosani nusxalash'}</span>
+              <span>{copied ? t('Nusxalandi ✓') : t('Xulosani nusxalash')}</span>
             </button>
             <button type="button" className="switch-chip" onClick={() => window.print()}>
               <Printer className="size-3.5" aria-hidden="true" />
-              <span>Chop etish / PDF</span>
+              <span>{t('Chop etish / PDF')}</span>
             </button>
           </div>
         </div>
 
         <ul className="brief-list">
           {brief.lines.map((line) => (
-            <li key={line}>{line}</li>
+            <li key={line}>{t(line)}</li>
           ))}
         </ul>
 
         {brief.bpTrend.length > 0 && (
-          <div className="bp-trend" aria-label="7 kunlik qon bosimi dinamikasi">
-            <h3>Qon bosimi dinamikasi ({brief.bpTrend.length} qayd)</h3>
+          <div className="bp-trend" aria-label={t('7 kunlik qon bosimi dinamikasi')}>
+            <h3>{t(`Qon bosimi dinamikasi (${brief.bpTrend.length} qayd)`)}</h3>
             <ul className="bp-trend-list" role="list">
               {brief.bpTrend.map((point) => {
                 const sysWidth = point.systolic !== null
@@ -239,8 +231,8 @@ export function DoctorBriefCard({
                 return (
                   <li key={point.id} className="bp-trend-row">
                     <span className="bp-trend-time">
-                      <time dateTime={point.createdAt}>{shortTimestamp.format(new Date(point.createdAt))}</time>
-                      {point.isRetake && ' · Qayta'}
+                      <time dateTime={point.createdAt}>{shortDateTimeFormat.format(new Date(point.createdAt))}</time>
+                      {point.isRetake && t(' · Qayta')}
                     </span>
                     <div className="bp-bar-track" aria-hidden="true">
                       <div className={`bp-bar-fill ${fillClass}`} style={{ width: `${sysWidth}%` }} />
@@ -248,10 +240,10 @@ export function DoctorBriefCard({
                     <strong className="bp-trend-reading">
                       {point.systolic !== null && point.diastolic !== null
                         ? `${point.systolic}/${point.diastolic}`
-                        : 'Bosim kiritilmagan'}
+                        : t('Bosim kiritilmagan')}
                     </strong>
                     <span className={`status-pill ${toneClass}`}>
-                      {point.chestPain ? 'Ko‘krak og‘rig‘i' : toneLabel[point.tone]}
+                      {point.chestPain ? t('Ko‘krak og‘rig‘i') : t(toneLabel[point.tone])}
                     </span>
                   </li>
                 );
@@ -262,22 +254,22 @@ export function DoctorBriefCard({
 
         <Separator className="my-4" />
 
-        <div className="no-print flex flex-col gap-3 rounded-[7.2px] border border-primary/20 bg-accent/55 p-4" aria-label="Nazorat ostidagi AI 7 kunlik tahlil">
+        <div className="no-print flex flex-col gap-3 rounded-[7.2px] border border-primary/20 bg-accent/55 p-4" aria-label={t('Nazorat ostidagi AI 7 kunlik tahlil')}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
                 <Sparkles className="size-4 text-primary" aria-hidden="true" />
-                <span>Supervised AI 7 kunlik tahlil va javob qoralamasi</span>
+                <span>{t('Supervised AI 7 kunlik tahlil va javob qoralamasi')}</span>
               </span>
               {aiBrief && (
                 <>
                   <Badge variant={aiBrief.level === 4 ? 'ok' : 'warn'}>
-                    {aiBrief.level === 4 ? 'L4 Tasdiqlandi' : 'Qoralama · L0'}
+                    {aiBrief.level === 4 ? t('L4 Tasdiqlandi') : t('Qoralama · L0')}
                   </Badge>
                   <Badge variant="outline">
                     {aiBrief.sourceMode === 'ai'
                       ? `AI (${aiBrief.provider ?? 'gateway'})`
-                      : 'Deterministik zaxira'}
+                      : t('Deterministik zaxira')}
                   </Badge>
                 </>
               )}
@@ -298,17 +290,17 @@ export function DoctorBriefCard({
               )}
               <span>
                 {generating
-                  ? 'Tayyorlanmoqda…'
+                  ? t('Tayyorlanmoqda…')
                   : aiBrief
-                    ? 'Qoralama yangilash'
-                    : 'AI 7-kunlik xulosa yaratish'}
+                    ? t('Qoralama yangilash')
+                    : t('AI 7-kunlik xulosa yaratish')}
               </span>
             </Button>
           </div>
 
           {aiError && (
             <p role="alert" className="rounded-lg border border-[var(--urgent)]/40 bg-[var(--urgent-bg)] px-3 py-2 text-sm font-semibold text-[var(--urgent)]">
-              {aiError}
+              {t(aiError)}
             </p>
           )}
 
@@ -327,7 +319,7 @@ export function DoctorBriefCard({
               {aiBrief.citedRecords.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs font-semibold text-muted-foreground">
-                    Tasdiqlangan DB manba yozuvlari ({aiBrief.citedRecords.length}):
+                    {t(`Tasdiqlangan DB manba yozuvlari (${aiBrief.citedRecords.length}):`)}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {aiBrief.citedRecords.map((ref) => (
@@ -338,9 +330,9 @@ export function DoctorBriefCard({
                         className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
                       >
                         <Link2 className="size-3 text-primary" aria-hidden="true" />
-                        <span>{recordKindLabel[ref.kind] ?? ref.kind}</span>
+                        <span>{t(recordKindLabel[ref.kind] ?? ref.kind)}</span>
                         <span className="tabular-nums text-muted-foreground">{ref.date}</span>
-                        <span className="max-w-44 truncate">{ref.labelUz}</span>
+                        <span className="max-w-44 truncate">{t(ref.labelUz)}</span>
                         <code className="text-[11px] text-muted-foreground">{ref.id.slice(0, 6)}</code>
                       </button>
                     ))}
@@ -350,10 +342,10 @@ export function DoctorBriefCard({
 
               <div className="flex flex-col gap-1.5 pt-1">
                 <label htmlFor="ai-brief-draft-reply" className="text-sm font-semibold">
-                  Bemorga yuboriladigan 7 kunlik shifokor javobi
+                  {t('Bemorga yuboriladigan 7 kunlik shifokor javobi')}
                 </label>
                 <p className="text-xs text-muted-foreground">
-                  AI qoralamasini tekshiring va kerak bo‘lsa tahrirlang. Bemor faqat siz L4 tasdiqlagan javobni ko‘radi.
+                  {t('AI qoralamasini tekshiring va kerak bo‘lsa tahrirlang. Bemor faqat siz L4 tasdiqlagan javobni ko‘radi.')}
                 </p>
                 <Textarea
                   id="ai-brief-draft-reply"
@@ -376,20 +368,20 @@ export function DoctorBriefCard({
                     <ShieldCheck data-icon="inline-start" aria-hidden="true" />
                   )}
                   <span>
-                    {aiBrief.level === 4 ? 'Javobni yangilab L4 tasdiqlash' : 'Tahrirlash va L4 tasdiqlash'}
+                    {aiBrief.level === 4 ? t('Javobni yangilab L4 tasdiqlash') : t('Tahrirlash va L4 tasdiqlash')}
                   </span>
                 </Button>
                 {aiBrief.approvedAt && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ok)]">
                     <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                    <span>Tasdiqlangan: {shortTimestamp.format(new Date(aiBrief.approvedAt))}</span>
+                    <span>{t(`Tasdiqlangan: ${shortDateTimeFormat.format(new Date(aiBrief.approvedAt))}`)}</span>
                   </span>
                 )}
               </div>
             </div>
           ) : (
             <p className="text-xs text-muted-foreground">
-              7 kunlik deterministik ko‘rsatkichlar va DB yozuvlari asosida o‘zbek tilida javob qoralamasini tayyorlash uchun yuqoridagi tugmani bosing.
+              {t('7 kunlik deterministik ko‘rsatkichlar va DB yozuvlari asosida o‘zbek tilida javob qoralamasini tayyorlash uchun yuqoridagi tugmani bosing.')}
             </p>
           )}
         </div>

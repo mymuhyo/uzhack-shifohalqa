@@ -28,6 +28,8 @@ import { sampleRecordedFrames } from '@/lib/pose/recorded-frames';
 import { ExerciseAnalysisPanel } from './exercise-analysis-panel';
 import { ExerciseVideoUpload } from './exercise-video-upload';
 import styles from './exercise-client.module.css';
+import { useT } from '@/components/language';
+import { numberFormat } from '@/lib/format';
 
 type Source = 'live_camera' | 'uploaded_video';
 type Framing = 'positioning' | 'waitingForStart' | 'ready' | 'lost';
@@ -259,8 +261,6 @@ async function extractCycleKeyframes(
   }
 }
 
-const seconds = new Intl.NumberFormat('uz-Latn-UZ', { maximumFractionDigits: 1 });
-
 export function ExerciseClient({
   targetAngle,
   targetReps = 5,
@@ -280,6 +280,7 @@ export function ExerciseClient({
   movement?: PoseMovement;
   isDemo?: boolean;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const useClinicalApi = !isDemo || client.bearerToken !== null;
   const copy = exerciseCatalog[movement];
@@ -295,10 +296,10 @@ export function ExerciseClient({
   const isCdcSampleButton = movement === 'chair_stand' || movement === 'elbow_bend';
 
   const framingMessage: Record<Framing, string> = {
-    positioning: `Kameraga yon tomoningizni tuting. ${copy.pointsLabel} kadrga sig‘sin.`,
-    waitingForStart: `Tayanch nuqtalar ko‘rinyapti. Sanoqni boshlash uchun ${copy.startCue}.`,
-    ready: `Sanoq tayyor. ${copy.cycleCue}`,
-    lost: `Tayanch nuqtalar yo‘qoldi. Kadrga qaytib, ${copy.startCue}.`,
+    positioning: t(`Kameraga yon tomoningizni tuting. ${copy.pointsLabel} kadrga sig‘sin.`),
+    waitingForStart: t(`Tayanch nuqtalar ko‘rinyapti. Sanoqni boshlash uchun ${copy.startCue}.`),
+    ready: t(`Sanoq tayyor. ${copy.cycleCue}`),
+    lost: t(`Tayanch nuqtalar yo‘qoldi. Kadrga qaytib, ${copy.startCue}.`),
   };
   const [screen, setScreen] = useState<Screen>({ phase: 'idle' });
   const [confirmed, setConfirmed] = useState(false);
@@ -319,7 +320,7 @@ export function ExerciseClient({
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const activeCapture = useRef<Capture | null>(null);
   const request = useRef<{ controller: AbortController; report: Report } | null>(null);
-  const videoAlternative = preview ? 'Namuna yoki video tanlang.' : 'Video tanlang yoki takrorlarni qo‘lda kiriting.';
+  const videoAlternative = preview ? t('Namuna yoki video tanlang.') : t('Video tanlang yoki takrorlarni qo‘lda kiriting.');
 
   useEffect(() => {
     audioEnabledRef.current = audioEnabled;
@@ -371,8 +372,8 @@ export function ExerciseClient({
       setScreen({
         phase: 'retake',
         message: preview
-          ? 'Tayanch nuqtalar yetarli ko‘rinmadi. Kadrni to‘g‘rilab qayta urinib ko‘ring.'
-          : 'Tayanch nuqtalar yetarli ko‘rinmadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.',
+          ? t('Tayanch nuqtalar yetarli ko‘rinmadi. Kadrni to‘g‘rilab qayta urinib ko‘ring.')
+          : t('Tayanch nuqtalar yetarli ko‘rinmadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.'),
       });
       return;
     }
@@ -506,7 +507,7 @@ export function ExerciseClient({
     }
 
     const onEnded = () => finish(capture);
-    const onError = () => fallback(capture, 'Video o‘qilmadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.');
+    const onError = () => fallback(capture, t('Video o‘qilmadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.'));
     video.addEventListener('ended', onEnded);
     video.addEventListener('error', onError);
     capture.removeListeners = () => {
@@ -525,7 +526,7 @@ export function ExerciseClient({
         try {
           analyzeVideo(timestampMs);
         } catch {
-          fallback(capture, 'Kadrlarni tahlil qilib bo‘lmadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.');
+          fallback(capture, t('Kadrlarni tahlil qilib bo‘lmadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.'));
           return;
         }
       }
@@ -535,10 +536,10 @@ export function ExerciseClient({
   }
 
   async function startCamera() {
-    const capture = begin('live_camera', 'Kamera ruxsati kutilmoqda…');
+    const capture = begin('live_camera', t('Kamera ruxsati kutilmoqda…'));
     if (!capture) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      fallback(capture, `Bu brauzerda kamera ochilmadi. ${videoAlternative}`);
+      fallback(capture, t(`Bu brauzerda kamera ochilmadi. ${videoAlternative}`));
       return;
     }
 
@@ -554,19 +555,19 @@ export function ExerciseClient({
       capture.stream = stream;
       capture.video.srcObject = stream;
       stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => {
-        fallback(capture, 'Kamera to‘xtadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.');
+        fallback(capture, t('Kamera to‘xtadi. Qayta urinib ko‘ring yoki takrorlarni qo‘lda kiriting.'));
       }, { once: true }));
-      setScreen({ phase: 'starting', message: 'Mashq modeli yuklanmoqda…' });
+      setScreen({ phase: 'starting', message: t('Mashq modeli yuklanmoqda…') });
     } catch (error) {
       const denied = error instanceof DOMException && error.name === 'NotAllowedError';
-      fallback(capture, `${denied ? 'Kameraga ruxsat berilmadi.' : 'Kamera ochilmadi.'} ${videoAlternative}`);
+      fallback(capture, `${denied ? t('Kameraga ruxsat berilmadi.') : t('Kamera ochilmadi.')} ${videoAlternative}`);
       return;
     }
 
     try {
       await processCapture(capture);
     } catch {
-      fallback(capture, `Kamera tahlili ishga tushmadi. ${videoAlternative}`);
+      fallback(capture, t(`Kamera tahlili ishga tushmadi. ${videoAlternative}`));
     }
   }
 
@@ -586,22 +587,22 @@ export function ExerciseClient({
     if (!file) return;
     if (file.size === 0 || file.size > maxVideoBytes) {
       setSaveStatus(null);
-      setScreen({ phase: 'retake', message: 'Hajmi 50 MB gacha bo‘lgan video tanlang.' });
+      setScreen({ phase: 'retake', message: t('Hajmi 50 MB gacha bo‘lgan video tanlang.') });
       return;
     }
 
-    const capture = begin('uploaded_video', 'Video tahlilga tayyorlanmoqda…');
+    const capture = begin('uploaded_video', t('Video tahlilga tayyorlanmoqda…'));
     if (!capture) return;
     try {
       await analyzeLocalVideo(capture, file);
     } catch {
-      fallback(capture, 'Videoni tahlil qilib bo‘lmadi. Boshqa video tanlang yoki takrorlarni qo‘lda kiriting.');
+      fallback(capture, t('Videoni tahlil qilib bo‘lmadi. Boshqa video tanlang yoki takrorlarni qo‘lda kiriting.'));
     }
   }
 
   async function playSample() {
     if (!example) return;
-    const capture = begin('uploaded_video', 'Namuna videosi tayyorlanmoqda…');
+    const capture = begin('uploaded_video', t('Namuna videosi tayyorlanmoqda…'));
     if (!capture) return;
     setReviewingSample(true);
     try {
@@ -609,7 +610,7 @@ export function ExerciseClient({
       if (!response.ok) throw new Error('Demo video is unavailable');
       await analyzeLocalVideo(capture, await response.blob());
     } catch {
-      fallback(capture, 'Namuna videosini ochib bo‘lmadi. Qurilmangizdan video tanlang.');
+      fallback(capture, t('Namuna videosini ochib bo‘lmadi. Qurilmangizdan video tanlang.'));
     }
   }
 
@@ -618,7 +619,7 @@ export function ExerciseClient({
     request.current?.controller.abort();
     const controller = new AbortController();
     request.current = { controller, report };
-    setSaveStatus({ state: 'saving', report, message: 'Yuborilmoqda…' });
+    setSaveStatus({ state: 'saving', report, message: t('Yuborilmoqda…') });
     const endpoint = useClinicalApi ? '/api/clinical/exercise' : '/api/demo/exercise';
     try {
       const response = await client.fetchJson(endpoint, {
@@ -673,7 +674,7 @@ export function ExerciseClient({
     try {
       const keyframes = await extractCycleKeyframes(screen.videoBlob, cycle.fromMs, cycle.toMs);
       if (keyframes.length < 3) {
-        setKeyframeStatus({ status: 'error', message: 'Sikl kadrlari ajratilmadi.' });
+        setKeyframeStatus({ status: 'error', message: t('Sikl kadrlari ajratilmadi.') });
         return;
       }
       const attemptId =
@@ -697,13 +698,13 @@ export function ExerciseClient({
         }),
       });
       if (!response.ok) {
-        setKeyframeStatus({ status: 'error', message: 'Kadr kuzatuvi xizmati hozircha javob bermadi.' });
+        setKeyframeStatus({ status: 'error', message: t('Kadr kuzatuvi xizmati hozircha javob bermadi.') });
         return;
       }
       const observation = (await response.json()) as KeyframeObservationView;
       setKeyframeStatus({ status: 'ready', observation });
     } catch {
-      setKeyframeStatus({ status: 'error', message: 'Kadr tahlilida xatolik yuz berdi.' });
+      setKeyframeStatus({ status: 'error', message: t('Kadr tahlilida xatolik yuz berdi.') });
     }
   }
 
@@ -758,34 +759,34 @@ export function ExerciseClient({
 
   return (
     <div className={styles.exercise}>
-      <p>{copy.pointsLabel} kadrda bir tomondan ko‘rinsin. Video qurilmangizda qoladi.</p>
+      <p>{t(`${copy.pointsLabel} kadrda bir tomondan ko‘rinsin. Video qurilmangizda qoladi.`)}</p>
       {example ? (
         <div className={styles.sample}>
           <div>
-            <strong>Avval tayyor video bilan sinang</strong>
-            <p>Namuna uchun kamera va kirish talab qilinmaydi.</p>
+            <strong>{t('Avval tayyor video bilan sinang')}</strong>
+            <p>{t('Namuna uchun kamera va kirish talab qilinmaydi.')}</p>
           </div>
           <button className={styles.primary} type="button" disabled={capturing || saving} onClick={playSample}>
-            {isCdcSampleButton ? 'CDC namunasini sinash' : 'Tayyor namunani sinash'}
+            {isCdcSampleButton ? t('CDC namunasini sinash') : t('Tayyor namunani sinash')}
           </button>
           <p>
             {movement === 'elbow_bend'
-              ? 'CDC videosidan qirqilgan klip.'
+              ? t('CDC videosidan qirqilgan klip.')
               : movement === 'seated_knee_ext'
-                ? 'James City County Fitness in 5 o‘tirib oyoq tekislash klipi.'
-                : 'Oldindan yozilgan klip.'}{' '}
-            {preview ? 'Mashq natijasi faqat shu sahifada ko‘rinadi.' : 'Namuna kunlik asosiy urinishga kirmaydi.'}{' '}
-            <a href={example.source}>Video manbasi</a>
+                ? t('James City County Fitness in 5 o‘tirib oyoq tekislash klipi.')
+                : t('Oldindan yozilgan klip.')}{' '}
+            {preview ? t('Mashq natijasi faqat shu sahifada ko‘rinadi.') : t('Namuna kunlik asosiy urinishga kirmaydi.')}{' '}
+            <a href={example.source}>{t('Video manbasi')}</a>
           </p>
         </div>
       ) : (
         <p className={styles.notice}>
-          Bu mashq uchun alohida ochiq CDC klipi biriktirilmagan. Jonli kamera (L3) yoki qurilmangizdagi video (L2) orqali texnika tahlilini sinang.
+          {t('Bu mashq uchun alohida ochiq CDC klipi biriktirilmagan. Jonli kamera (L3) yoki qurilmangizdagi video (L2) orqali texnika tahlilini sinang.')}
         </p>
       )}
       <div className={styles.actions}>
         {!capturing ? (
-          <button className={styles.primary} type="button" disabled={saving} onClick={startCamera}>Kamerani boshlash</button>
+          <button className={styles.primary} type="button" disabled={saving} onClick={startCamera}>{t('Kamerani boshlash')}</button>
         ) : (
           <button className={styles.primary} type="button" onClick={() => {
             if (screen.phase === 'running' && activeCapture.current?.source === 'live_camera') finish(activeCapture.current);
@@ -794,7 +795,7 @@ export function ExerciseClient({
               setScreen({ phase: 'idle' });
               setReviewingSample(false);
             }
-          }}>To‘xtatish</button>
+          }}>{t('To‘xtatish')}</button>
         )}
         <button
           type="button"
@@ -802,30 +803,30 @@ export function ExerciseClient({
           aria-pressed={audioEnabled}
           onClick={() => setAudioEnabled((prev) => !prev)}
         >
-          Ovozli murabbiy · {audioEnabled ? 'Yoqilgan' : 'O‘chirilgan'}
+          {t(`Ovozli murabbiy · ${audioEnabled ? t('Yoqilgan') : t('O‘chirilgan')}`)}
         </button>
         <button type="button" className="switch-chip" disabled={!audioEnabled} onClick={() => announce('Sanoq tayyor', 'ready')}>
-          Ovozni sinash
+          {t('Ovozni sinash')}
         </button>
         {!preview && (
-          <form onSubmit={reportPain} aria-label="Og‘riq haqida xabar">
-            <button className={styles.pain} type="submit" disabled={saving && saveStatus.report === 'pain'}>Og‘riq bor</button>
+          <form onSubmit={reportPain} aria-label={t('Og‘riq haqida xabar')}>
+            <button className={styles.pain} type="submit" disabled={saving && saveStatus.report === 'pain'}>{t('Og‘riq bor')}</button>
           </form>
         )}
       </div>
-      <p>Ovoz yoqilganda jonli kamerada takrorlar aytiladi. Namuna video tez tahlil qilinadi va faqat yakunda ovozli xabar beriladi.</p>
-      {screen.phase === 'starting' && <p role="status">{screen.message}</p>}
-      {screen.phase === 'retake' && <p className={styles.notice} role="status">{screen.message}</p>}
+      <p>{t('Ovoz yoqilganda jonli kamerada takrorlar aytiladi. Namuna video tez tahlil qilinadi va faqat yakunda ovozli xabar beriladi.')}</p>
+      {screen.phase === 'starting' && <p role="status">{t(screen.message)}</p>}
+      {screen.phase === 'retake' && <p className={styles.notice} role="status">{t(screen.message)}</p>}
       {screen.phase === 'running' && (
         <div className="angle-gauge">
-          {screen.framing && <p role="status">{framingMessage[screen.framing]}</p>}
-          <output className={styles.counter}>{sourceLabel[screen.source]} · To‘liq {screen.validReps} · Chala {screen.shallowReps}</output>
+          {screen.framing && <p role="status">{t(framingMessage[screen.framing])}</p>}
+          <output className={styles.counter}>{t(`${sourceLabel[screen.source]} · To‘liq ${screen.validReps} · Chala ${screen.shallowReps}`)}</output>
           <span className={`status-pill ${screen.formWarning ? 'status-warn' : 'status-ok'}`}>
-            {screen.formWarning ? warningLabels[screen.formWarning] : 'Texnika: Me’yor'}
+            {screen.formWarning ? t(warningLabels[screen.formWarning]) : t('Texnika: Me’yor')}
           </span>
           {screen.currentAngle !== null && (
             <>
-              <p>{copy.jointLabel} burchagi taxminan {screen.currentAngle}° · maqsad {targetAngle}°</p>
+              <p>{t(`${copy.jointLabel} burchagi taxminan ${screen.currentAngle}° · maqsad ${targetAngle}°`)}</p>
               <div className="progress-track" aria-hidden="true">
                 <div
                   className="progress-fill"
@@ -837,26 +838,26 @@ export function ExerciseClient({
         </div>
       )}
       <div className={styles.preview} hidden={!showVideo}>
-        <video ref={videoRef} className={styles.video} width={640} height={480} muted playsInline preload="none" hidden={showVideoCanvas} aria-label="Mashq videosi" />
-        <canvas ref={videoCanvasRef} className={styles.video} width={640} height={480} hidden={!showVideoCanvas} aria-label="Mashq kadrlari" />
+        <video ref={videoRef} className={styles.video} width={640} height={480} muted playsInline preload="none" hidden={showVideoCanvas} aria-label={t('Mashq videosi')} />
+        <canvas ref={videoCanvasRef} className={styles.video} width={640} height={480} hidden={!showVideoCanvas} aria-label={t('Mashq kadrlari')} />
         <canvas ref={overlayRef} className={styles.overlay} aria-hidden="true" />
       </div>
       <label className={styles.file} htmlFor="exercise-video">
-        Video tanlash (50 MB gacha)
+        {t('Video tanlash (50 MB gacha)')}
         <input id="exercise-video" type="file" accept="video/*" disabled={capturing || saving} onChange={selectVideo} />
       </label>
       {screen.phase === 'result' && (
         <div className={styles.result}>
-          <h2>MediaPipe o‘lchovi</h2>
-          {sample && <p>{movement === 'seated_knee_ext' ? 'Tayyor namuna videosi' : 'CDC namuna videosi'}</p>}
-          <p className={styles.counter}>{sourceLabel[screen.source]} · To‘liq {screen.measurement.validReps} · Chala {screen.measurement.shallowReps}</p>
+          <h2>{t('MediaPipe o‘lchovi')}</h2>
+          {sample && <p>{movement === 'seated_knee_ext' ? t('Tayyor namuna videosi') : t('CDC namuna videosi')}</p>}
+          <p className={styles.counter}>{t(`${sourceLabel[screen.source]} · To‘liq ${screen.measurement.validReps} · Chala ${screen.measurement.shallowReps}`)}</p>
           <p>
-            {copy.direction === 'extend' ? 'Eng katta burchak' : 'Eng kichik burchak'} {Math.round(screen.measurement.minAngle ?? 0)}° · O‘lchov ishonchi {Math.round((screen.measurement.confidence ?? 0) * 100)}% · {screen.measurement.analyzedFrames} kadr
+            {t(`${copy.direction === 'extend' ? t('Eng katta burchak') : t('Eng kichik burchak')} ${Math.round(screen.measurement.minAngle ?? 0)}° · O‘lchov ishonchi ${Math.round((screen.measurement.confidence ?? 0) * 100)}% · ${screen.measurement.analyzedFrames} kadr`)}
           </p>
           {diagnostics && (
-            <div className={styles.notice} role="region" aria-label="Texnika va biomexanik tahlil">
+            <div className={styles.notice} role="region" aria-label={t('Texnika va biomexanik tahlil')}>
               <div className="brief-header">
-                <strong>Texnika bahosi: {diagnostics.formScore}/100</strong>
+                <strong>{t(`Texnika bahosi: ${diagnostics.formScore}/100`)}</strong>
                 <span
                   className={`status-pill ${
                     diagnostics.severity === 'red'
@@ -867,25 +868,25 @@ export function ExerciseClient({
                   }`}
                 >
                   {diagnostics.severity === 'red'
-                    ? 'Shifokor ko‘rigi'
+                    ? t('Shifokor ko‘rigi')
                     : diagnostics.severity === 'yellow'
-                      ? 'E’tibor'
-                      : 'Yaxshi'}
+                      ? t('E’tibor')
+                      : t('Yaxshi')}
                 </span>
               </div>
               {diagnostics.errorCodes.length > 0 && (
                 <p>
-                  {diagnostics.errorCodes.map((code) => errorCodeLabels[code]).join(' · ')}
+                  {t(diagnostics.errorCodes.map((code) => errorCodeLabels[code]).join(' · '))}
                 </p>
               )}
-              <p>{diagnostics.patientCoachingUz}</p>
+              <p>{t(diagnostics.patientCoachingUz)}</p>
               {!sample && diagnostics.needsDoctorReview && (
-                <p>Yuborilgach, ushbu harakat tafsiloti shifokor navbatiga chiqadi.</p>
+                <p>{t('Yuborilgach, ushbu harakat tafsiloti shifokor navbatiga chiqadi.')}</p>
               )}
               <details>
-                <summary>Texnika izohini ko‘rish</summary>
-                <p><strong>Keyingi e’tibor:</strong> {diagnostics.focusCueUz}</p>
-                <p className={styles.modelName}>Shifokor uchun xulosa: {diagnostics.doctorSummaryUz}</p>
+                <summary>{t('Texnika izohini ko‘rish')}</summary>
+                <p><strong>{t('Keyingi e’tibor:')}</strong> {t(diagnostics.focusCueUz)}</p>
+                <p className={styles.modelName}>{t(`Shifokor uchun xulosa: ${t(diagnostics.doctorSummaryUz)}`)}</p>
               </details>
               <div className={styles.actions}>
                 {!preview && screen.videoBlob && flaggedCycleEntry && (
@@ -901,49 +902,49 @@ export function ExerciseClient({
                     ) : (
                       <Sparkles data-icon="inline-start" aria-hidden="true" />
                     )}
-                    <span>Belgilangan sikl AI kuzatuvi</span>
+                    <span>{t('Belgilangan sikl AI kuzatuvi')}</span>
                   </Button>
                 )}
               </div>
-              {keyframeStatus.status === 'error' && <p role="status">{keyframeStatus.message}</p>}
+              {keyframeStatus.status === 'error' && <p role="status">{t(keyframeStatus.message)}</p>}
               {keyframeStatus.status === 'ready' && (
-                <div className="mt-2 rounded-lg border border-border bg-card p-3 text-sm" role="region" aria-label="Kadr AI kuzatuvi">
+                <div className="mt-2 rounded-lg border border-border bg-card p-3 text-sm" role="region" aria-label={t('Kadr AI kuzatuvi')}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong>
-                      {keyframeStatus.observation.cycleNumber}-takror · {keyframeStatus.observation.timeRangeLabel}
+                      {t(`${keyframeStatus.observation.cycleNumber}-takror · ${keyframeStatus.observation.timeRangeLabel}`)}
                     </strong>
                     <Badge variant={keyframeStatus.observation.sourceMode === 'ai' ? 'ok' : 'secondary'}>
-                      {keyframeStatus.observation.sourceMode === 'ai' ? 'AI kuzatuv' : 'Deterministik kuzatuv'}
+                      {keyframeStatus.observation.sourceMode === 'ai' ? t('AI kuzatuv') : t('Deterministik kuzatuv')}
                     </Badge>
                   </div>
-                  <p className="mt-1">{keyframeStatus.observation.observationUz}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{keyframeStatus.observation.uncertaintyNoteUz}</p>
+                  <p className="mt-1">{t(keyframeStatus.observation.observationUz)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{t(keyframeStatus.observation.uncertaintyNoteUz)}</p>
                 </div>
               )}
             </div>
           )}
           {screen.source === 'live_camera' && screen.feedback.interruptedCycles > 0 && (
-            <p>Kuzatuv {screen.feedback.interruptedCycles} ta harakat paytida uzildi. Tayanch nuqtalar kadrga sig‘ishini tekshiring.</p>
+            <p>{t(`Kuzatuv ${screen.feedback.interruptedCycles} ta harakat paytida uzildi. Tayanch nuqtalar kadrga sig‘ishini tekshiring.`)}</p>
           )}
           {screen.source === 'live_camera' && screen.feedback.incompleteCycles > 0 && (
-            <p>{screen.feedback.incompleteCycles} ta harakatda {copy.direction === 'extend' ? 'yozilish' : 'bukilish'} yoki boshlang‘ich holatga qaytish to‘liq qayd etilmadi.</p>
+            <p>{t(`${screen.feedback.incompleteCycles} ta harakatda ${copy.direction === 'extend' ? 'yozilish' : 'bukilish'} yoki boshlang‘ich holatga qaytish to‘liq qayd etilmadi.`)}</p>
           )}
           {screen.cycles.length > 0 && (
             <table className={styles.cycles}>
-              <caption>Sikllar · {copy.jointLabel.toLowerCase()} burchagi maqsadi {targetAngle}°</caption>
+              <caption>{t(`Sikllar · ${copy.jointLabel.toLowerCase()} burchagi maqsadi ${targetAngle}°`)}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Vaqt</th>
-                  <th scope="col">{copy.direction === 'extend' ? 'Maks. burchak' : 'Min. burchak'}</th>
-                  <th scope="col">Natija</th>
+                  <th scope="col">{t('Vaqt')}</th>
+                  <th scope="col">{copy.direction === 'extend' ? t('Maks. burchak') : t('Min. burchak')}</th>
+                  <th scope="col">{t('Natija')}</th>
                 </tr>
               </thead>
               <tbody>
                 {screen.cycles.map((cycle) => (
                   <tr key={cycle.fromMs}>
-                    <td>{seconds.format(cycle.fromMs / 1000)}–{seconds.format(cycle.toMs / 1000)} s</td>
+                    <td>{numberFormat.format(cycle.fromMs / 1000)}–{numberFormat.format(cycle.toMs / 1000)} s</td>
                     <td>{Math.round(cycle.minAngle)}°</td>
-                    <td>{cycle.reachesTarget ? 'Maqsadga yetdi' : 'Maqsadga yetmadi'}</td>
+                    <td>{cycle.reachesTarget ? t('Maqsadga yetdi') : t('Maqsadga yetmadi')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -952,7 +953,7 @@ export function ExerciseClient({
           {!preview && screen.source === 'uploaded_video' && (
             <label className={styles.confirm}>
               <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.currentTarget.checked)} />
-              Videodagi mashq natijasini tasdiqlayman
+              {t('Videodagi mashq natijasini tasdiqlayman')}
             </label>
           )}
           {!preview && (
@@ -966,7 +967,7 @@ export function ExerciseClient({
                 (screen.source === 'uploaded_video' && !confirmed)
               }
             >
-              Natijani yuborish
+              {t('Natijani yuborish')}
             </button>
           )}
           {!preview &&
@@ -984,14 +985,14 @@ export function ExerciseClient({
         </div>
       )}
       {reviewingSample && analysisProvider && <ExerciseAnalysisPanel provider={analysisProvider} poseCycles={poseCycles} />}
-      {saveStatus && <p className={styles.notice} role="status">{saveStatus.message}</p>}
+      {saveStatus && <p className={styles.notice} role="status">{t(saveStatus.message)}</p>}
       {!preview && (
         <details className={styles.manual} open={screen.phase === 'retake' || undefined}>
-          <summary id="exercise-manual-heading">Takrorni qo‘lda kiritish</summary>
+          <summary id="exercise-manual-heading">{t('Takrorni qo‘lda kiritish')}</summary>
           <form onSubmit={saveManual} className={styles.manualForm} aria-labelledby="exercise-manual-heading">
-            <label htmlFor="exercise-reps">Takrorlar soni</label>
+            <label htmlFor="exercise-reps">{t('Takrorlar soni')}</label>
             <input id="exercise-reps" name="reps" type="number" inputMode="numeric" min={0} max={999} step={1} required />
-            <button className={styles.primary} type="submit" disabled={capturing || saving}>Qo‘lda qayd yuborish</button>
+            <button className={styles.primary} type="submit" disabled={capturing || saving}>{t('Qo‘lda qayd yuborish')}</button>
           </form>
         </details>
       )}

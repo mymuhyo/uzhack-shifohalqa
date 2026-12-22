@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { Moon, PhoneCall, Sun, Type, WifiOff } from 'lucide-react';
+import { useT } from '@/components/language';
 
 const TEXT_SCALE_KEY = 'shifo_text_scale';
 const COLOR_SCHEME_KEY = 'shifo_color_scheme';
@@ -92,6 +93,7 @@ function getOnlineServerSnapshot() {
 }
 
 export function ThemeToggle() {
+  const t = useT();
   const effective = useSyncExternalStore(
     subscribeColorScheme,
     getEffectiveSchemeSnapshot,
@@ -141,16 +143,17 @@ export function ThemeToggle() {
       type="button"
       className="text-scale-toggle no-print"
       aria-pressed={isDark}
-      aria-label={isDark ? 'Yorug‘ rejimga o‘tish' : 'Tungi rejimga o‘tish'}
+      aria-label={isDark ? t('Yorug‘ rejimga o‘tish') : t('Tungi rejimga o‘tish')}
       onClick={toggle}
     >
       {isDark ? <Moon className="size-3.5" aria-hidden="true" /> : <Sun className="size-3.5" aria-hidden="true" />}
-      <span>{isDark ? 'Tungi' : 'Yorug‘'}</span>
+      <span>{isDark ? t('Tungi') : t('Yorug‘')}</span>
     </button>
   );
 }
 
 export function TextScaleToggle() {
+  const t = useT();
   const large = useSyncExternalStore(
     subscribeTextScale,
     getTextScaleSnapshot,
@@ -184,12 +187,13 @@ export function TextScaleToggle() {
       onClick={toggle}
     >
       <Type className="size-3.5" aria-hidden="true" />
-      <span>A+ Katta shrift</span>
+      <span>{t('A+ Katta shrift')}</span>
     </button>
   );
 }
 
 export function OfflineBanner() {
+  const t = useT();
   const online = useSyncExternalStore(subscribeOnline, getOnlineSnapshot, getOnlineServerSnapshot);
   if (online) return null;
 
@@ -199,7 +203,7 @@ export function OfflineBanner() {
         <span className="inline-flex items-center gap-2">
           <WifiOff className="size-4 shrink-0" aria-hidden="true" />
           <span>
-            Internet aloqasi uzildi. Ma’lumot yuborish uchun aloqa tiklanishini kuting; shoshilinch holatda 103 ga qo‘ng‘iroq qiling.
+            {t('Internet aloqasi uzildi. Ma’lumot yuborish uchun aloqa tiklanishini kuting; shoshilinch holatda 103 ga qo‘ng‘iroq qiling.')}
           </span>
         </span>
         <a className="emergency" href="tel:103">

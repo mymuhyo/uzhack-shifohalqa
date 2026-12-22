@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/components/language';
 
 const CLINIC_PREVIEW_ACCOUNTS = [
   { label: 'Dr. Kamola (Shifokor)', email: 'shifokor@demo.shifohalqa.uz', role: 'Shifokor' },
@@ -23,6 +24,7 @@ const loginErrors: Record<string, string> = {
 };
 
 export function HomeClinicLogin() {
+  const t = useT();
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [email, setEmail] = useState('');
@@ -47,14 +49,14 @@ export function HomeClinicLogin() {
         session?: { role?: string } | null;
       };
       if (!response.ok || !body.session) {
-        setError(loginErrors[body.error ?? ''] ?? 'Kirish amalga oshmadi.');
+        setError(loginErrors[body.error ?? ''] ?? t('Kirish amalga oshmadi.'));
         return;
       }
       const destination = body.session.role === 'doctor' ? '/doctor' : '/patient';
       router.push(destination);
       router.refresh();
     } catch {
-      setError('Tarmoq xatosi. Internet aloqasini tekshiring.');
+      setError(t('Tarmoq xatosi. Internet aloqasini tekshiring.'));
     } finally {
       setPending(false);
     }
@@ -71,12 +73,12 @@ export function HomeClinicLogin() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-lg font-medium">
             <Building2 className="size-4 text-primary" aria-hidden="true" />
-            <span>Klinika hisobiga kirish</span>
+            <span>{t('Klinika hisobiga kirish')}</span>
           </CardTitle>
-          <Badge variant="secondary">Supabase Auth</Badge>
+          <Badge variant="secondary">{t('Supabase Auth')}</Badge>
         </div>
         <CardDescription>
-          Ko‘p bemorli shifokor navbati va haqiqiy bemor sessiyalari (sintetik sinov hisoblari).
+          {t('Ko‘p bemorli shifokor navbati va haqiqiy bemor sessiyalari (sintetik sinov hisoblari).')}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -91,7 +93,7 @@ export function HomeClinicLogin() {
           >
             <span className="inline-flex items-center gap-2">
               <LogIn data-icon="inline-start" aria-hidden="true" />
-              <span>Klinika hisobi bilan kirish</span>
+              <span>{t('Klinika hisobi bilan kirish')}</span>
             </span>
             <span aria-hidden="true">↓</span>
           </Button>
@@ -99,7 +101,7 @@ export function HomeClinicLogin() {
           <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3" noValidate>
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">
-                Sintetik klinika hisoblari (parolni loyiha egasidan so‘rang):
+                {t('Sintetik klinika hisoblari (parolni loyiha egasidan so‘rang):')}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {CLINIC_PREVIEW_ACCOUNTS.map((account) => (
@@ -110,7 +112,7 @@ export function HomeClinicLogin() {
                     aria-pressed={email === account.email}
                     onClick={() => applyPreviewAccount(account.email)}
                   >
-                    {account.label}
+                    {t(account.label)}
                   </button>
                 ))}
               </div>
@@ -118,7 +120,7 @@ export function HomeClinicLogin() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="clinic-login-email" className="text-sm font-semibold">
-                Email manzil
+                {t('Email manzil')}
               </label>
               <Input
                 id="clinic-login-email"
@@ -137,7 +139,7 @@ export function HomeClinicLogin() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="clinic-login-password" className="text-sm font-semibold">
-                Parol
+                {t('Parol')}
               </label>
               <div className="relative flex items-center">
                 <Input
@@ -149,7 +151,7 @@ export function HomeClinicLogin() {
                   value={password}
                   onChange={(event) => setPassword(event.currentTarget.value)}
                   aria-invalid={error ? true : undefined}
-                  placeholder="Parolni kiriting"
+                  placeholder={t('Parolni kiriting')}
                   className="pr-11"
                   enterKeyHint="done"
                 />
@@ -159,7 +161,7 @@ export function HomeClinicLogin() {
                   size="icon-sm"
                   className="absolute right-1.5"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                  aria-label={showPassword ? t('Parolni yashirish') : t('Parolni ko‘rsatish')}
                 >
                   {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 </Button>
@@ -168,17 +170,17 @@ export function HomeClinicLogin() {
 
             {error && (
               <p role="alert" className="rounded-lg border border-[var(--urgent)]/40 bg-[var(--urgent-bg)] px-3 py-2 text-sm font-semibold text-[var(--urgent)]">
-                {error}
+                {t(error)}
               </p>
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button type="submit" size="lg" className="flex-1" disabled={pending || !email.trim() || !password}>
                 {pending ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <LogIn data-icon="inline-start" aria-hidden="true" />}
-                <span>{pending ? 'Tekshirilmoqda…' : 'Hisobga kirish'}</span>
+                <span>{pending ? t('Tekshirilmoqda…') : t('Hisobga kirish')}</span>
               </Button>
               <Button type="button" variant="ghost" size="lg" onClick={() => setExpanded(false)}>
-                Yopish
+                {t('Yopish')}
               </Button>
             </div>
           </form>

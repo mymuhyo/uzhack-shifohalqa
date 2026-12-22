@@ -5,16 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { readCaregiverSummary } from '@/lib/caregiver-store';
 import { loggedFallback } from '@/lib/log-error';
+import { getT } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-const ferganaClock = new Intl.DateTimeFormat('uz-Latn-UZ', {
+const ferganaClock = new Intl.DateTimeFormat('de-DE', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
   timeZone: 'Asia/Tashkent',
 });
-const kualaLumpurClock = new Intl.DateTimeFormat('uz-Latn-UZ', {
+const kualaLumpurClock = new Intl.DateTimeFormat('de-DE', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
@@ -50,6 +51,7 @@ const statusCopy = {
 };
 
 export default async function CaregiverPage({ params }: PageProps<'/caregiver/[token]'>) {
+  const t = await getT();
   const { token } = await params;
   const summary = await readCaregiverSummary(token).catch(loggedFallback('caregiver.[token].readCaregiverSummary', null));
   const status = summary ? statusCopy[summary.statusSignal] : null;
@@ -58,42 +60,42 @@ export default async function CaregiverPage({ params }: PageProps<'/caregiver/[t
   return (
     <main className="frame content flex flex-col items-center" id="content" tabIndex={-1}>
       <div className="w-full max-w-2xl">
-        <h1 className="mb-4">Yaqinim</h1>
+        <h1 className="mb-4">{t('Yaqinim')}</h1>
 
         {summary && status ? (
           <Card className="border border-border bg-card">
             <CardHeader className="gap-2">
-              <Badge variant={status.variant}>{status.pill}</Badge>
+              <Badge variant={status.variant}>{t(status.pill)}</Badge>
               <CardTitle className="text-2xl font-normal">
-                <h2 className="text-inherit font-inherit leading-inherit">Bugungi qisqa holat</h2>
+                <h2 className="text-inherit font-inherit leading-inherit">{t('Bugungi qisqa holat')}</h2>
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <p className="text-sm text-[var(--ink-secondary)]">{status.body}</p>
+              <p className="text-sm text-[var(--ink-secondary)]">{t(status.body)}</p>
               {summary.counts.scheduled === 0 ? (
                 <p className="rounded-[7.2px] border border-border bg-secondary px-3.5 py-2.5 text-sm text-muted-foreground">
-                  Bugun muddati kelgan vazifa yo‘q.
+                  {t('Bugun muddati kelgan vazifa yo‘q.')}
                 </p>
               ) : (
                 <>
-                  <div className="caregiver-metrics" aria-label="Bugungi bajarilish">
+                  <div className="caregiver-metrics" aria-label={t('Bugungi bajarilish')}>
                     <div className="caregiver-metric">
                       <strong>{summary.counts.scheduled}</strong>
-                      <span>Muddati keldi</span>
+                      <span>{t('Muddati keldi')}</span>
                     </div>
                     <div className="caregiver-metric">
                       <strong>{summary.counts.answered}</strong>
-                      <span>Javob berildi</span>
+                      <span>{t('Javob berildi')}</span>
                     </div>
                     <div className="caregiver-metric">
                       <strong>{summary.counts.completed}</strong>
-                      <span>Bajarildi</span>
+                      <span>{t('Bajarildi')}</span>
                     </div>
                   </div>
                   <div className="grid gap-1 rounded-[7.2px] border border-border bg-secondary px-3.5 py-2.5 text-sm text-foreground">
-                    <p>{summary.counts.scheduled} ta vazifaning muddati keldi.</p>
-                    <p>{summary.counts.answered} ta vazifaga javob berildi.</p>
-                    <p>{summary.counts.completed} ta vazifa bajarildi.</p>
+                    <p>{t(`${summary.counts.scheduled} ta vazifaning muddati keldi.`)}</p>
+                    <p>{t(`${summary.counts.answered} ta vazifaga javob berildi.`)}</p>
+                    <p>{t(`${summary.counts.completed} ta vazifa bajarildi.`)}</p>
                   </div>
                 </>
               )}
@@ -113,9 +115,9 @@ export default async function CaregiverPage({ params }: PageProps<'/caregiver/[t
               <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
                 <Clock className="size-3.5 text-primary" aria-hidden="true" />
                 <span>
-                  Ochilgan vaqt · Farg‘ona{' '}
+                  {t('Ochilgan vaqt · Farg‘ona')}{' '}
                   <time dateTime={summary.observedAt}>{ferganaClock.format(new Date(summary.observedAt))}</time>
-                  {' · '}Kuala Lumpur{' '}
+                  {' '}{t('· Kuala Lumpur')}{' '}
                   <time dateTime={summary.observedAt}>{kualaLumpurClock.format(new Date(summary.observedAt))}</time>
                 </span>
               </p>
@@ -125,7 +127,7 @@ export default async function CaregiverPage({ params }: PageProps<'/caregiver/[t
           <Card className="border border-border bg-card">
             <CardContent className="flex items-center gap-3 pt-5 text-sm text-muted-foreground">
               <ShieldAlert className="size-5 shrink-0 text-[var(--warn)]" aria-hidden="true" />
-              <p>Havola faol emas. Bemor bilan bog‘lanib, yangi havola so‘rang.</p>
+              <p>{t('Havola faol emas. Bemor bilan bog‘lanib, yangi havola so‘rang.')}</p>
             </CardContent>
           </Card>
         )}

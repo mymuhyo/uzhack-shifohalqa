@@ -6,6 +6,8 @@ import { motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useClinicalClient } from '@/lib/clinical-client-fetch';
+import { useT } from '@/components/language';
+import { dateFormat } from '@/lib/format';
 
 const MAX_VIDEO_DURATION_SEC = 60;
 const MAX_VIDEO_SIZE_BYTES = 20 * 1024 * 1024;
@@ -21,11 +23,6 @@ type UploadState =
   | { status: 'finalizing' }
   | { status: 'uploaded'; expiresAt: string }
   | { status: 'error'; message: string };
-
-const shortDate = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  dateStyle: 'medium',
-  timeZone: 'Asia/Tashkent',
-});
 
 function uploadViaXhr(
   url: string,
@@ -62,6 +59,7 @@ export function ExerciseVideoUpload({
   videoBlob: Blob;
   durationSec: number;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<UploadState>({ status: 'idle' });
@@ -130,8 +128,8 @@ export function ExerciseVideoUpload({
           status: 'error',
           message:
             errBody.error === 'quota_exceeded'
-              ? 'Kunlik video yuklash limiti tugagan.'
-              : 'Yuklash ruxsatini olib bo‘lmadi. Qayta urinib ko‘ring.',
+              ? t('Kunlik video yuklash limiti tugagan.')
+              : t('Yuklash ruxsatini olib bo‘lmadi. Qayta urinib ko‘ring.'),
         });
         return;
       }
@@ -161,7 +159,7 @@ export function ExerciseVideoUpload({
       });
       if (!finRes.ok) {
         client.hapticNotify('error');
-        setState({ status: 'error', message: 'Video yuklandi, lekin yakunlab bo‘lmadi. Qayta urinib ko‘ring.' });
+        setState({ status: 'error', message: t('Video yuklandi, lekin yakunlab bo‘lmadi. Qayta urinib ko‘ring.') });
         return;
       }
       const finData = (await finRes.json()) as { expiresAt: string };
@@ -171,11 +169,11 @@ export function ExerciseVideoUpload({
     } catch (error) {
       abortRef.current = null;
       if (error instanceof Error && error.message === 'Aborted') {
-        setState({ status: 'error', message: 'Yuklash bekor qilindi.' });
+        setState({ status: 'error', message: t('Yuklash bekor qilindi.') });
       } else {
         setState({
           status: 'error',
-          message: 'Internet aloqasi yoki yuklashda xatolik. O‘lchov natijangiz saqlangan — videoni qayta yuborishingiz mumkin.',
+          message: t('Internet aloqasi yoki yuklashda xatolik. O‘lchov natijangiz saqlangan — videoni qayta yuborishingiz mumkin.'),
         });
       }
     }
@@ -191,10 +189,10 @@ export function ExerciseVideoUpload({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
           <Film className="size-4 text-primary" aria-hidden="true" />
-          <span>To‘liq urinish videosini shifokorga ulashish (ixtiyoriy)</span>
+          <span>{t('To‘liq urinish videosini shifokorga ulashish (ixtiyoriy)')}</span>
         </span>
         <span className="text-xs text-muted-foreground tabular-nums">
-          {(videoBlob.size / (1024 * 1024)).toFixed(1)} MB · {roundedDuration} s
+          {t(`${(videoBlob.size / (1024 * 1024)).toFixed(1)} MB · ${roundedDuration} s`)}
         </span>
       </div>
 
@@ -208,7 +206,7 @@ export function ExerciseVideoUpload({
 
       {!withinLimits ? (
         <p className="text-xs text-muted-foreground">
-          Shifokorga yuklash uchun video MP4 yoki WebM formatida, ko‘pi bilan 60 soniya va 20 MiB bo‘lishi kerak. Raqamli CV natijangiz allaqachon saqlangan.
+          {t('Shifokorga yuklash uchun video MP4 yoki WebM formatida, ko‘pi bilan 60 soniya va 20 MiB bo‘lishi kerak. Raqamli CV natijangiz allaqachon saqlangan.')}
         </p>
       ) : state.status === 'uploaded' ? (
         <motion.div
@@ -220,13 +218,13 @@ export function ExerciseVideoUpload({
         >
           <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
           <span>
-            Yuborildi · Video shifokorga biriktirildi (saqlash muddati {shortDate.format(new Date(state.expiresAt))} gacha).
+            {t(`Yuborildi · Video shifokorga biriktirildi (saqlash muddati ${dateFormat.format(new Date(state.expiresAt))} gacha).`)}
           </span>
         </motion.div>
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            Video faqat sizning roziligingiz bilan shaxsiy saqlash omboriga yuboriladi va shifokor javobidan 7 kun (yoki yuklangandan 30 kun) o‘tgach muddati tugaydi.
+            {t('Video faqat sizning roziligingiz bilan shaxsiy saqlash omboriga yuboriladi va shifokor javobidan 7 kun (yoki yuklangandan 30 kun) o‘tgach muddati tugaydi.')}
           </p>
 
           <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
@@ -237,13 +235,13 @@ export function ExerciseVideoUpload({
               onChange={(e) => setConsent(e.currentTarget.checked)}
               className="size-5 accent-[var(--action)]"
             />
-            <span>Shifokor ko‘rishi uchun videoni yuborishga roziman</span>
+            <span>{t('Shifokor ko‘rishi uchun videoni yuborishga roziman')}</span>
           </label>
 
           {state.status === 'uploading' && (
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
-                <span>Yuklanmoqda…</span>
+                <span>{t('Yuklanmoqda…')}</span>
                 <span>{state.percent}%</span>
               </div>
               <Progress value={state.percent} />
@@ -252,7 +250,7 @@ export function ExerciseVideoUpload({
 
           {state.status === 'error' && (
             <p role="alert" className="text-xs font-semibold text-[var(--urgent)]">
-              {state.message}
+              {t(state.message)}
             </p>
           )}
 
@@ -270,17 +268,17 @@ export function ExerciseVideoUpload({
               )}
               <span>
                 {state.status === 'finalizing'
-                  ? 'Tasdiqlanmoqda…'
+                  ? t('Tasdiqlanmoqda…')
                   : state.status === 'uploading'
-                    ? 'Yuklanmoqda…'
-                    : 'Shu urinish videosini shifokorga yuborish'}
+                    ? t('Yuklanmoqda…')
+                    : t('Shu urinish videosini shifokorga yuborish')}
               </span>
             </Button>
 
             {state.status === 'uploading' && (
               <Button type="button" variant="outline" size="lg" onClick={cancelUpload}>
                 <X data-icon="inline-start" aria-hidden="true" />
-                <span>Bekor qilish</span>
+                <span>{t('Bekor qilish')}</span>
               </Button>
             )}
           </div>

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { exerciseCatalog } from '@/lib/pose/diagnostics';
 import type { PoseMovement } from '@/lib/pose/engine';
+import { useT } from '@/components/language';
 
 const subscribe = () => () => {};
 const isClient = () => true;
@@ -23,6 +24,7 @@ export function DoctorExercisePlanForm({
   isDemo?: boolean;
   patientId?: string | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const canSelectMovement = useSyncExternalStore(subscribe, isClient, isServer);
   const [movement, setMovement] = useState<PoseMovement>('chair_stand');
@@ -56,13 +58,13 @@ export function DoctorExercisePlanForm({
         }),
       });
       if (!response.ok) {
-        setError('Mashq rejasini saqlab bo‘lmadi. Qiymatlarni tekshiring.');
+        setError(t('Mashq rejasini saqlab bo‘lmadi. Qiymatlarni tekshiring.'));
         return;
       }
-      toast.success('Mashq rejasi biriktirildi.');
+      toast.success(t('Mashq rejasi biriktirildi.'));
       router.refresh();
     } catch {
-      setError('Tarmoq xatosi.');
+      setError(t('Tarmoq xatosi.'));
     } finally {
       setPending(false);
     }
@@ -77,12 +79,12 @@ export function DoctorExercisePlanForm({
       aria-labelledby="exercise-heading"
     >
       <p className="text-sm text-muted-foreground">
-        3 ta asosiy CV mashq (o‘tirib-turish, tirsak bukish, oyoq tekislash) tayyor namuna va kamera bilan ishlaydi.
+        {t('3 ta asosiy CV mashq (o‘tirib-turish, tirsak bukish, oyoq tekislash) tayyor namuna va kamera bilan ishlaydi.')}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="exercise-movement-select" className="text-sm font-semibold">
-            Mashq turi
+            {t('Mashq turi')}
           </label>
           <NativeSelect
             id="exercise-movement-select"
@@ -97,7 +99,7 @@ export function DoctorExercisePlanForm({
           >
             {Object.values(exerciseCatalog).map((item) => (
               <option key={item.id} value={item.id}>
-                {item.shortTitle}{GRAND_FINAL_MOVEMENTS.has(item.id) ? ' ★' : ''}
+                {t(item.shortTitle)}{GRAND_FINAL_MOVEMENTS.has(item.id) ? ' ★' : ''}
               </option>
             ))}
           </NativeSelect>
@@ -105,7 +107,7 @@ export function DoctorExercisePlanForm({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="exercise-target-reps" className="text-sm font-semibold">
-            Takror soni
+            {t('Takror soni')}
           </label>
           <Input
             id="exercise-target-reps"
@@ -121,7 +123,7 @@ export function DoctorExercisePlanForm({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="exercise-target-angle" className="text-sm font-semibold">
-            Maqsad burchagi
+            {t('Maqsad burchagi')}
           </label>
           <Input
             id="exercise-target-angle"
@@ -137,7 +139,7 @@ export function DoctorExercisePlanForm({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="exercise-max-shallow" className="text-sm font-semibold">
-            Chala takror chegarasi
+            {t('Chala takror chegarasi')}
           </label>
           <Input
             id="exercise-max-shallow"
@@ -153,7 +155,7 @@ export function DoctorExercisePlanForm({
 
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <label htmlFor="exercise-pain-color" className="text-sm font-semibold">
-            Og‘riq xabari
+            {t('Og‘riq xabari')}
           </label>
           <NativeSelect
             id="exercise-pain-color"
@@ -161,22 +163,22 @@ export function DoctorExercisePlanForm({
             value={painColor}
             onChange={(e) => setPainColor(e.currentTarget.value as 'yellow' | 'red')}
           >
-            <option value="yellow">Tekshirish</option>
-            <option value="red">Tez ko‘rib chiqish</option>
+            <option value="yellow">{t('Tekshirish')}</option>
+            <option value="red">{t('Tez ko‘rib chiqish')}</option>
           </NativeSelect>
         </div>
       </div>
 
       {error && (
         <p role="alert" className="text-sm font-semibold text-[var(--urgent)]">
-          {error}
+          {t(error)}
         </p>
       )}
 
       <div>
         <Button type="submit" disabled={pending || (!isDemo && !patientId)}>
           {pending && <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" />}
-          <span>Mashqni biriktirish</span>
+          <span>{t('Mashqni biriktirish')}</span>
         </Button>
       </div>
     </form>

@@ -9,6 +9,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { useClinicalClient, useHydrated } from '@/lib/clinical-client-fetch';
 import type { UrgentSymptomType } from '@/lib/clinical-types';
 import styles from './patient-clinical.module.css';
+import { useT } from '@/components/language';
 
 const symptomLabels: Record<UrgentSymptomType, string> = {
   chest_pain: 'Ko‘krak og‘rig‘i',
@@ -18,6 +19,7 @@ const symptomLabels: Record<UrgentSymptomType, string> = {
 };
 
 export function PatientUrgentSymptomForm({ isDemo }: { isDemo: boolean }) {
+  const t = useT();
   const client = useClinicalClient();
   const hydrated = useHydrated();
   const useJsonApi = !isDemo || client.bearerToken !== null;
@@ -37,16 +39,16 @@ export function PatientUrgentSymptomForm({ isDemo }: { isDemo: boolean }) {
       });
       if (!response.ok) {
         client.hapticNotify('error');
-        toast.error('Xabarni yuborib bo‘lmadi.');
+        toast.error(t('Xabarni yuborib bo‘lmadi.'));
         return;
       }
       setNote('');
       client.hapticNotify('warning');
-      toast.success('Shoshilinch simptom shifokorga yuborildi.');
+      toast.success(t('Shoshilinch simptom shifokorga yuborildi.'));
       client.refresh();
     } catch {
       client.hapticNotify('error');
-      toast.error('Tarmoq xatosi.');
+      toast.error(t('Tarmoq xatosi.'));
     } finally {
       setPending(false);
     }
@@ -54,7 +56,7 @@ export function PatientUrgentSymptomForm({ isDemo }: { isDemo: boolean }) {
 
   return (
     <details className={styles.disclosure}>
-      <summary>Shoshilinch simptom bildirish</summary>
+      <summary>{t('Shoshilinch simptom bildirish')}</summary>
       <form
         className={styles.fields}
         action="/api/demo/symptom"
@@ -62,7 +64,7 @@ export function PatientUrgentSymptomForm({ isDemo }: { isDemo: boolean }) {
         onSubmit={(event) => void handleClinicSubmit(event)}
       >
         <label htmlFor="urgent-symptom-select" className="text-sm font-semibold">
-          Belgi turi
+          {t('Belgi turi')}
         </label>
         <NativeSelect
           id="urgent-symptom-select"
@@ -73,13 +75,13 @@ export function PatientUrgentSymptomForm({ isDemo }: { isDemo: boolean }) {
         >
           {Object.entries(symptomLabels).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </NativeSelect>
 
         <label htmlFor="urgent-symptom-note" className="text-sm font-semibold">
-          Qisqa izoh (ixtiyoriy)
+          {t('Qisqa izoh (ixtiyoriy)')}
         </label>
         <Input
           id="urgent-symptom-note"
@@ -87,7 +89,7 @@ export function PatientUrgentSymptomForm({ isDemo }: { isDemo: boolean }) {
           maxLength={300}
           value={note}
           onChange={(e) => setNote(e.currentTarget.value)}
-          placeholder="Masalan: kechqurun boshlandi"
+          placeholder={t('Masalan: kechqurun boshlandi')}
         />
 
         <Button type="submit" size="lg" variant="destructive" className="w-full" disabled={(useJsonApi && !hydrated) || pending}>
@@ -96,7 +98,7 @@ export function PatientUrgentSymptomForm({ isDemo }: { isDemo: boolean }) {
           ) : (
             <AlertOctagon data-icon="inline-start" aria-hidden="true" />
           )}
-          <span>Shifokorga yuborish</span>
+          <span>{t('Shifokorga yuborish')}</span>
         </Button>
       </form>
     </details>

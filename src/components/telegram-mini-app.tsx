@@ -47,6 +47,7 @@ import { ExerciseClient } from './exercise-client';
 import { PatientAdherenceView } from './patient-adherence-view';
 import { PatientClinical } from './patient-clinical';
 import { PatientExerciseCard } from './patient-exercise-card';
+import { useT } from '@/components/language';
 
 type MiniAppTab = 'today' | 'exercise' | 'report' | 'privacy';
 
@@ -133,6 +134,7 @@ export function TelegramMiniApp({
   focus?: 'doctor' | 'patient' | null;
   initialTab?: MiniAppTab;
 }) {
+  const t = useT();
   const hydrated = useHydrated();
   const inTelegram = useSyncExternalStore(subscribeSdk, readInTelegram, readFalse);
   const platform = useSyncExternalStore(subscribeSdk, readPlatform, readEmpty);
@@ -173,10 +175,10 @@ export function TelegramMiniApp({
     setCaregiverExpiresAt(null);
     setAuthStatus('revoked');
     setAuthMessage(
-      'Telegram ulanishi uzilgan yoki sessiya muddati tugagan. ShifoHalqa veb-sahifasidan qayta ulang yoki Demo rejimini oching.',
+      t('Telegram ulanishi uzilgan yoki sessiya muddati tugagan. ShifoHalqa veb-sahifasidan qayta ulang yoki Demo rejimini oching.'),
     );
     hapticNotify('error');
-  }, [hapticNotify]);
+  }, [hapticNotify, t]);
 
   const loadPatientData = useCallback(
     async (activeSession: AuthSession, explicitPatientId?: string | null) => {
@@ -215,7 +217,7 @@ export function TelegramMiniApp({
           return;
         }
         if (!viewRes.ok) {
-          setAuthMessage('Ma’lumotlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.');
+          setAuthMessage(t('Ma’lumotlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.'));
           return;
         }
 
@@ -249,7 +251,7 @@ export function TelegramMiniApp({
         setLoadingView(false);
       }
     },
-    [handleUnauthorized],
+    [handleUnauthorized, t],
   );
 
   const authenticateInitData = useCallback(
@@ -270,12 +272,12 @@ export function TelegramMiniApp({
         });
         if (res.status === 401) {
           setAuthStatus('error');
-          setAuthMessage('Telegram sessiya imzosi eskirgan yoki noto‘g‘ri. Mini App’ni qayta oching.');
+          setAuthMessage(t('Telegram sessiya imzosi eskirgan yoki noto‘g‘ri. Mini App’ni qayta oching.'));
           return;
         }
         if (!res.ok) {
           setAuthStatus('error');
-          setAuthMessage('Telegram autentifikatsiyasida vaqtinchalik xatolik yuz berdi.');
+          setAuthMessage(t('Telegram autentifikatsiyasida vaqtinchalik xatolik yuz berdi.'));
           return;
         }
         const payload = (await res.json()) as
@@ -293,10 +295,10 @@ export function TelegramMiniApp({
         }
       } catch {
         setAuthStatus('error');
-        setAuthMessage('Aloqa uzildi. Tarmoqni tekshirib qayta urinib ko‘ring.');
+        setAuthMessage(t('Aloqa uzildi. Tarmoqni tekshirib qayta urinib ko‘ring.'));
       }
     },
-    [focus, loadPatientData],
+    [focus, loadPatientData, t],
   );
 
   const startDemoSession = useCallback(
@@ -317,7 +319,7 @@ export function TelegramMiniApp({
         });
         if (!res.ok) {
           hapticNotify('error');
-          setAuthMessage('Demo sessiyasini ochib bo‘lmadi.');
+          setAuthMessage(t('Demo sessiyasini ochib bo‘lmadi.'));
           return;
         }
         const payload = (await res.json()) as { authenticated: true } & AuthSession;
@@ -328,12 +330,12 @@ export function TelegramMiniApp({
         await loadPatientData(payload);
       } catch {
         hapticNotify('error');
-        setAuthMessage('Aloqa uzildi. Qayta urinib ko‘ring.');
+        setAuthMessage(t('Aloqa uzildi. Qayta urinib ko‘ring.'));
       } finally {
         setBusyAction(null);
       }
     },
-    [demoEnabled, hapticImpact, hapticNotify, initialTab, loadPatientData, session],
+    [demoEnabled, hapticImpact, hapticNotify, initialTab, loadPatientData, session, t],
   );
 
   const syncTelegramSdk = useCallback(() => {
@@ -436,7 +438,7 @@ export function TelegramMiniApp({
 
     if (!session) {
       if (demoEnabled) {
-        main.setText(primaryRole === 'doctor' ? 'Shifokor navbatini ochish' : 'Bemor vazifalarini ochish');
+        main.setText(primaryRole === 'doctor' ? t('Shifokor navbatini ochish') : t('Bemor vazifalarini ochish'));
         handleMain = () => {
           void startDemoSession(primaryRole);
         };
@@ -445,7 +447,7 @@ export function TelegramMiniApp({
 
         if (secondary) {
           const altRole = primaryRole === 'doctor' ? 'patient' : 'doctor';
-          secondary.setText(altRole === 'doctor' ? 'Shifokor demosi' : 'Bemor demosi');
+          secondary.setText(altRole === 'doctor' ? t('Shifokor demosi') : t('Bemor demosi'));
           handleSecondary = () => {
             void startDemoSession(altRole);
           };
@@ -457,7 +459,7 @@ export function TelegramMiniApp({
         secondary?.hide();
       }
     } else if (session.role === 'doctor') {
-      main.setText('To‘liq shifokor paneli ↗');
+      main.setText(t('To‘liq shifokor paneli ↗'));
       handleMain = () => {
         hapticImpact('light');
         webApp?.openLink?.(`${window.location.origin}/doctor`);
@@ -468,10 +470,10 @@ export function TelegramMiniApp({
     } else {
       const label =
         activeTab === 'today'
-          ? 'Mashqlar (3 ta harakat) →'
+          ? t('Mashqlar (3 ta harakat) →')
           : activeTab === 'exercise'
-            ? '7 kunlik hisobot →'
-            : 'Bugungi vazifalarga qaytish';
+            ? t('7 kunlik hisobot →')
+            : t('Bugungi vazifalarga qaytish');
       main.setText(label);
       handleMain = () => {
         hapticSelect();
@@ -491,6 +493,7 @@ export function TelegramMiniApp({
       secondary?.hide();
     };
   }, [
+    t,
     activeTab,
     demoEnabled,
     hapticImpact,
@@ -526,7 +529,7 @@ export function TelegramMiniApp({
       }
       if (!res.ok) {
         hapticNotify('error');
-        toast.error('Sozlamani saqlab bo‘lmadi.');
+        toast.error(t('Sozlamani saqlab bo‘lmadi.'));
         return;
       }
       const data = (await res.json()) as { detailsEnabled?: boolean };
@@ -535,13 +538,13 @@ export function TelegramMiniApp({
       hapticNotify('success');
       toast.success(
         saved
-          ? 'Chatda batafsil xabarlar yoqildi.'
-          : 'Chat xabarlari maxfiy (umumiy) rejimga o‘tkazildi.',
+          ? t('Chatda batafsil xabarlar yoqildi.')
+          : t('Chat xabarlari maxfiy (umumiy) rejimga o‘tkazildi.'),
       );
       handleRefresh();
     } catch {
       hapticNotify('error');
-      toast.error('Aloqa uzildi.');
+      toast.error(t('Aloqa uzildi.'));
     } finally {
       setBusyAction(null);
     }
@@ -561,14 +564,14 @@ export function TelegramMiniApp({
       });
       if (!res.ok && res.status !== 204 && res.status !== 401) {
         hapticNotify('error');
-        toast.error('Telegram ulanishini uzib bo‘lmadi.');
+        toast.error(t('Telegram ulanishini uzib bo‘lmadi.'));
         return;
       }
       hapticNotify('success');
       setSession(null);
       setSnapshot(null);
       setAuthStatus('unlinked');
-      toast.success('Telegram ulanishi uzildi.');
+      toast.success(t('Telegram ulanishi uzildi.'));
     } finally {
       setBusyAction(null);
     }
@@ -631,26 +634,26 @@ export function TelegramMiniApp({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="status-pill status-ok">
-                  {inTelegram ? `Telegram Mini App${platform ? ` · ${platform}` : ''}` : 'Telegram Mini App'}
+                  {inTelegram ? t(`Telegram Mini App${platform ? ` · ${platform}` : ''}`) : t('Telegram Mini App')}
                 </span>
                 {session && (
                   <Badge variant={session.isDemo ? 'secondary' : 'ok'}>
-                    {session.isDemo ? 'Judge Demo' : 'Klinika ulanishi'}
+                    {session.isDemo ? t('Demo') : t('Klinika ulanishi')}
                   </Badge>
                 )}
               </div>
               <h1 className="mt-2 !text-2xl !leading-tight tracking-[-0.03em]">
                 {session
                   ? session.role === 'doctor'
-                    ? session.doctorName ?? 'Shifokor navbati'
-                    : snapshot?.patientName ?? session.patientName ?? 'Bemor kunligi'
+                    ? session.doctorName ?? t('Shifokor navbati')
+                    : snapshot?.patientName ?? session.patientName ?? t('Bemor kunligi')
                   : displayFirstName
-                    ? `Assalomu alaykum, ${displayFirstName}`
-                    : 'ShifoHalqa · Telegram'}
+                    ? t(`Assalomu alaykum, ${displayFirstName}`)
+                    : t('ShifoHalqa · Telegram')}
               </h1>
               {session && session.role !== 'doctor' && todayCounts && (
                 <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                  Bugungi ijro: {todayCounts.completed}/{todayCounts.scheduled} bajarildi · {todayCounts.answered}/{todayCounts.scheduled} javob berildi
+                  {t(`Bugungi ijro: ${todayCounts.completed}/${todayCounts.scheduled} bajarildi · ${todayCounts.answered}/${todayCounts.scheduled} javob berildi`)}
                 </p>
               )}
             </div>
@@ -662,7 +665,7 @@ export function TelegramMiniApp({
                   variant="outline"
                   size="sm"
                   disabled={loadingView}
-                  aria-label="Ma’lumotlarni yangilash"
+                  aria-label={t('Ma’lumotlarni yangilash')}
                   onClick={() => {
                     hapticImpact('light');
                     handleRefresh();
@@ -676,7 +679,7 @@ export function TelegramMiniApp({
                     variant="outline"
                     size="sm"
                     disabled={busyAction !== null}
-                    aria-label="Demodan chiqish"
+                    aria-label={t('Demodan chiqish')}
                     onClick={() => {
                       hapticImpact('light');
                       setSession(null);
@@ -696,7 +699,7 @@ export function TelegramMiniApp({
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <a className="emergency" href="tel:103">
                 <PhoneCall className="size-3.5" aria-hidden="true" />
-                <span>Tez yordam · 103</span>
+                <span>{t('Tez yordam · 103')}</span>
               </a>
               {session && (
                 <button
@@ -714,7 +717,7 @@ export function TelegramMiniApp({
                   }}
                 >
                   <AlertOctagon className="size-3.5" aria-hidden="true" />
-                  <span>Og‘riq bor</span>
+                  <span>{t('Og‘riq bor')}</span>
                 </button>
               )}
             </div>
@@ -727,21 +730,21 @@ export function TelegramMiniApp({
             {authStatus === 'checking' && inTelegram ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
                 <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
-                <span>Telegram sessiyasi tekshirilmoqda…</span>
+                <span>{t('Telegram sessiyasi tekshirilmoqda…')}</span>
               </div>
             ) : (
               <>
                 {authMessage && (
                   <p className="notice !mt-0 mb-3" role="alert">
-                    {authMessage}
+                    {t(authMessage)}
                   </p>
                 )}
 
                 {authStatus === 'unlinked' && (
                   <p className="text-sm text-muted-foreground">
                     {inTelegram
-                      ? 'Bu Telegram chat hali bemor yoki shifokor profiliga ulanmagan. Veb-paneldagi «Telegramni ulash» tugmasidan foydalaning yoki quyida tezkor Demo oynasini oching.'
-                      : 'Iframe-xavfsiz Bearer sessiyasi orqali Telegram Mini App’da dori, qon bosimi, 7 kunlik hisobot va 3 ta reabilitatsiya mashqini sinang.'}
+                      ? t('Bu Telegram chat hali bemor yoki shifokor profiliga ulanmagan. Veb-paneldagi «Telegramni ulash» tugmasidan foydalaning yoki quyida tezkor Demo oynasini oching.')
+                      : t('Iframe-xavfsiz Bearer sessiyasi orqali Telegram Mini App’da dori, qon bosimi, 7 kunlik hisobot va 3 ta reabilitatsiya mashqini sinang.')}
                   </p>
                 )}
 
@@ -753,7 +756,7 @@ export function TelegramMiniApp({
                       disabled={!hydrated || busyAction !== null}
                       onClick={() => void startDemoSession('patient')}
                     >
-                      <span>Bemor vazifalarini ochish</span>
+                      <span>{t('Bemor vazifalarini ochish')}</span>
                       <span aria-hidden="true">{busyAction === 'demo:patient' ? '…' : '↗'}</span>
                     </button>
                     <button
@@ -762,17 +765,17 @@ export function TelegramMiniApp({
                       disabled={!hydrated || busyAction !== null}
                       onClick={() => void startDemoSession('doctor')}
                     >
-                      <span>Shifokor navbatini ochish</span>
+                      <span>{t('Shifokor navbatini ochish')}</span>
                       <span aria-hidden="true">{busyAction === 'demo:doctor' ? '…' : '↗'}</span>
                     </button>
                   </div>
                 ) : (
-                  <p className="notice">Demo kirishi hozir o‘chirilgan. Ulangan klinika Telegram chati orqali kiring.</p>
+                  <p className="notice">{t('Demo kirishi hozir o‘chirilgan. Ulangan klinika Telegram chati orqali kiring.')}</p>
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-3 text-sm">
                   <Link className="text-action" href="/demo/mashq">
-                    Mashq demosini ochish
+                    {t('Mashq demosini ochish')}
                   </Link>
                   {botUsername && (
                     <a
@@ -782,11 +785,11 @@ export function TelegramMiniApp({
                       rel="noopener noreferrer"
                       referrerPolicy="no-referrer"
                     >
-                      Botga o‘tish
+                      {t('Botga o‘tish')}
                     </a>
                   )}
                   <Link className="text-action" href="/">
-                    Asosiy sahifa
+                    {t('Asosiy sahifa')}
                   </Link>
                 </div>
               </>
@@ -800,11 +803,11 @@ export function TelegramMiniApp({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="inline-flex items-center gap-2 !text-xl">
                 <Stethoscope className="size-5 text-primary" aria-hidden="true" />
-                <span>Shifokor tezkor ko‘rinishi</span>
+                <span>{t('Shifokor tezkor ko‘rinishi')}</span>
               </h2>
               {openDoctorAttention && (
                 <Badge variant={openDoctorAttention.totalOpen > 0 ? 'warn' : 'ok'}>
-                  Ochiq murojaatlar: {openDoctorAttention.totalOpen}
+                  {t(`Ochiq murojaatlar: ${openDoctorAttention.totalOpen}`)}
                 </Badge>
               )}
             </div>
@@ -812,7 +815,7 @@ export function TelegramMiniApp({
             {doctorPatients.length > 1 && (
               <div className="mt-3 flex flex-col gap-1">
                 <label htmlFor="tg-doctor-patient-select" className="text-xs font-semibold text-muted-foreground">
-                  Bemor tanlang
+                  {t('Bemor tanlang')}
                 </label>
                 <NativeSelect
                   id="tg-doctor-patient-select"
@@ -835,17 +838,17 @@ export function TelegramMiniApp({
             {snapshot?.view ? (
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <div className="kpi-card">
-                  <span className="kpi-label">Shoshilinch (qizil)</span>
+                  <span className="kpi-label">{t('Shoshilinch (qizil)')}</span>
                   <strong className="kpi-value">{openDoctorAttention?.openUrgent ?? 0}</strong>
                 </div>
                 <div className="kpi-card">
-                  <span className="kpi-label">Kuzatuv (sariq)</span>
+                  <span className="kpi-label">{t('Kuzatuv (sariq)')}</span>
                   <strong className="kpi-value">{openDoctorAttention?.openWarning ?? 0}</strong>
                 </div>
               </div>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
-                {loadingView ? 'Navbat yuklanmoqda…' : 'Hozircha biriktirilgan bemor topilmadi.'}
+                {loadingView ? t('Navbat yuklanmoqda…') : t('Hozircha biriktirilgan bemor topilmadi.')}
               </p>
             )}
 
@@ -856,13 +859,13 @@ export function TelegramMiniApp({
                   onClick={() => getTelegramWebApp()?.openLink?.(`${window.location.origin}/doctor`)}
                 >
                   <ExternalLink data-icon="inline-start" aria-hidden="true" />
-                  <span>To‘liq shifokor panelini ochish</span>
+                  <span>{t('To‘liq shifokor panelini ochish')}</span>
                 </Button>
               ) : (
                 <Button asChild>
                   <Link href="/doctor">
                     <ExternalLink data-icon="inline-start" aria-hidden="true" />
-                    <span>To‘liq shifokor panelini ochish</span>
+                    <span>{t('To‘liq shifokor panelini ochish')}</span>
                   </Link>
                 </Button>
               )}
@@ -875,7 +878,7 @@ export function TelegramMiniApp({
                   onClick={() => void startDemoSession('patient')}
                 >
                   <ArrowRightLeft data-icon="inline-start" aria-hidden="true" />
-                  <span>Bemor ko‘rinishiga o‘tish</span>
+                  <span>{t('Bemor ko‘rinishiga o‘tish')}</span>
                 </Button>
               )}
             </div>
@@ -886,7 +889,7 @@ export function TelegramMiniApp({
         {session && session.role !== 'doctor' && (
           <>
             <nav
-              aria-label="Mini App bo‘limlari"
+              aria-label={t('Mini App bo‘limlari')}
               className="grid grid-cols-4 gap-1.5 rounded-[7.2px] border border-border bg-secondary p-1"
             >
               {TAB_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -908,7 +911,7 @@ export function TelegramMiniApp({
                     }}
                   >
                     <Icon className="size-4" aria-hidden="true" />
-                    <span>{label}</span>
+                    <span>{t(label)}</span>
                   </button>
                 );
               })}
@@ -917,7 +920,7 @@ export function TelegramMiniApp({
             {loadingView && !snapshot && (
               <div className="flex items-center gap-2 rounded-[7.2px] border border-border bg-card p-4 text-sm text-muted-foreground" role="status">
                 <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
-                <span>Klinik reja yuklanmoqda…</span>
+                <span>{t('Klinik reja yuklanmoqda…')}</span>
               </div>
             )}
 
@@ -940,7 +943,7 @@ export function TelegramMiniApp({
                         teachBackStatus={snapshot.teachBack ?? null}
                       />
                     ) : (
-                      <p className="notice">Klinik ma’lumotlar topilmadi.</p>
+                      <p className="notice">{t('Klinik ma’lumotlar topilmadi.')}</p>
                     )}
 
                     {snapshot.exercisePlan && (
@@ -960,7 +963,7 @@ export function TelegramMiniApp({
                             }}
                           >
                             <Activity data-icon="inline-start" aria-hidden="true" />
-                            <span>Mini App ichida mashqni boshlash</span>
+                            <span>{t('Mini App ichida mashqni boshlash')}</span>
                           </Button>
                         </div>
                       </div>
@@ -978,12 +981,12 @@ export function TelegramMiniApp({
                     className="flex flex-col gap-3"
                   >
                     <section className="rounded-[7.2px] border border-border bg-card p-4">
-                      <h2 className="!text-xl">Reabilitatsiya mashqlari (3 ta harakat)</h2>
+                      <h2 className="!text-xl">{t('Reabilitatsiya mashqlari (3 ta harakat)')}</h2>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Avval tayyor namuna videosini sinang yoki qurilmangizdan video tanlang. Telegram ichki oynasida kamera cheklansa, tashqi brauzerdan foydalanishingiz mumkin.
+                        {t('Avval tayyor namuna videosini sinang yoki qurilmangizdan video tanlang. Telegram ichki oynasida kamera cheklansa, tashqi brauzerdan foydalanishingiz mumkin.')}
                       </p>
 
-                      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="Mashq turini tanlash">
+                      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label={t('Mashq turini tanlash')}>
                         {POLISHED_MOVEMENTS.map((mv) => {
                           const meta = exerciseCatalog[mv];
                           const isSelected = selectedMovement === mv;
@@ -1003,9 +1006,9 @@ export function TelegramMiniApp({
                                 setSelectedMovement(mv);
                               }}
                             >
-                              <span>{meta.title}</span>
+                              <span>{t(meta.title)}</span>
                               {isPrescribed && (
-                                <span className="text-[11px] font-medium text-primary">Shifokor rejasi</span>
+                                <span className="text-[11px] font-medium text-primary">{t('Shifokor rejasi')}</span>
                               )}
                             </button>
                           );
@@ -1048,7 +1051,7 @@ export function TelegramMiniApp({
                             onClick={() => getTelegramWebApp()?.openLink?.(`${window.location.origin}/patient/exercise`)}
                           >
                             <ExternalLink className="size-3.5" aria-hidden="true" />
-                            <span>Jonli kamera uchun tashqi brauzerda ochish</span>
+                            <span>{t('Jonli kamera uchun tashqi brauzerda ochish')}</span>
                           </button>
                         </div>
                       )}
@@ -1067,9 +1070,9 @@ export function TelegramMiniApp({
                   >
                     <section className="rounded-[7.2px] border border-border bg-card p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="!text-xl">Shifokor tasdiqlagan 7 kunlik xulosa</h2>
+                        <h2 className="!text-xl">{t('Shifokor tasdiqlagan 7 kunlik xulosa')}</h2>
                         <Badge variant={patientBrief ? 'ok' : 'secondary'}>
-                          {patientBrief ? 'L4 · Tasdiqlandi' : 'Kutilmoqda'}
+                          {patientBrief ? t('L4 · Tasdiqlandi') : t('Kutilmoqda')}
                         </Badge>
                       </div>
                       {patientBrief ? (
@@ -1078,7 +1081,7 @@ export function TelegramMiniApp({
                         </p>
                       ) : (
                         <p className="mt-2 text-sm text-muted-foreground">
-                          Shifokor 7 kunlik xulosani L4 tasdiqlagach, yakuniy javob shu yerda va Telegram xabarida ko‘rinadi.
+                          {t('Shifokor 7 kunlik xulosani L4 tasdiqlagach, yakuniy javob shu yerda va Telegram xabarida ko‘rinadi.')}
                         </p>
                       )}
                     </section>
@@ -1106,7 +1109,7 @@ export function TelegramMiniApp({
                     className="flex flex-col gap-3"
                   >
                     <section className="rounded-[7.2px] border border-border bg-card p-4">
-                      <h2 className="!text-xl">Telegram chat maxfiyligi</h2>
+                      <h2 className="!text-xl">{t('Telegram chat maxfiyligi')}</h2>
                       {session.mode === 'linked' ? (
                         <div className="mt-2 flex flex-col gap-3">
                           <div className="flex items-start gap-2.5 rounded-[7.2px] border border-border bg-secondary p-3 text-sm">
@@ -1118,13 +1121,13 @@ export function TelegramMiniApp({
                             <div>
                               <p className="font-medium">
                                 {session.detailsEnabled
-                                  ? 'Batafsil xabarlar yoqilgan (opt-in)'
-                                  : 'Maxfiy rejim faol (sukut)'}
+                                  ? t('Batafsil xabarlar yoqilgan (opt-in)')
+                                  : t('Maxfiy rejim faol (sukut)')}
                               </p>
                               <p className="mt-1 text-xs text-muted-foreground">
                                 {session.detailsEnabled
-                                  ? 'Bot chatida dori nomlari, 7 kunlik qisqa xulosa va L4 shifokor javoblari matni ko‘rsatiladi.'
-                                  : 'Chatda dori nomlari va javob matni yashiriladi — faqat umumiy xabar va xavfsiz Mini App havolasi yuboriladi.'}
+                                  ? t('Bot chatida dori nomlari, 7 kunlik qisqa xulosa va L4 shifokor javoblari matni ko‘rsatiladi.')
+                                  : t('Chatda dori nomlari va javob matni yashiriladi — faqat umumiy xabar va xavfsiz Mini App havolasi yuboriladi.')}
                               </p>
                             </div>
                           </div>
@@ -1137,8 +1140,8 @@ export function TelegramMiniApp({
                               onClick={() => void toggleLinkedPrivacy()}
                             >
                               {session.detailsEnabled
-                                ? 'Maxfiy rejimga o‘tkazish'
-                                : 'Chatda batafsil xabarlarni yoqish'}
+                                ? t('Maxfiy rejimga o‘tkazish')
+                                : t('Chatda batafsil xabarlarni yoqish')}
                             </Button>
                             <Button
                               type="button"
@@ -1146,21 +1149,21 @@ export function TelegramMiniApp({
                               disabled={busyAction !== null}
                               onClick={() => void unlinkTelegramFromMiniApp()}
                             >
-                              Telegramni uzish
+                              {t('Telegramni uzish')}
                             </Button>
                           </div>
                         </div>
                       ) : (
                         <p className="mt-2 text-sm text-muted-foreground">
-                          Hozir siz izolyatsiyalangan Demo sessiyasidasiz (Bearer token orqali). Telegram botini bog‘laganingizda bu bo‘limda chat maxfiyligi (opt-in/opt-out) boshqaruvi faol bo‘ladi.
+                          {t('Hozir siz izolyatsiyalangan Demo sessiyasidasiz (Bearer token orqali). Telegram botini bog‘laganingizda bu bo‘limda chat maxfiyligi (opt-in/opt-out) boshqaruvi faol bo‘ladi.')}
                         </p>
                       )}
                     </section>
 
                     <section className="rounded-[7.2px] border border-border bg-card p-4" aria-labelledby="tg-caregiver-title">
-                      <h2 id="tg-caregiver-title" className="!text-xl">Yaqinim · 24 soatlik havola</h2>
+                      <h2 id="tg-caregiver-title" className="!text-xl">{t('Yaqinim · 24 soatlik havola')}</h2>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Havolani olgan oila a’zosi faqat bugun nechta vazifa muddati kelgani va bajarilganini ko‘radi; shifokor izohlari yashirin qoladi.
+                        {t('Havolani olgan oila a’zosi faqat bugun nechta vazifa muddati kelgani va bajarilganini ko‘radi; shifokor izohlari yashirin qoladi.')}
                       </p>
                       <div className="mt-3">
                         <CaregiverSharingControls
@@ -1172,9 +1175,9 @@ export function TelegramMiniApp({
 
                     {session.mode === 'demo' && demoEnabled && (
                       <section className="rounded-[7.2px] border border-border bg-card p-4">
-                        <h2 className="!text-lg">Hakamlar uchun tezkor almashtirish</h2>
+                        <h2 className="!text-lg">{t('Rolni tezkor almashtirish')}</h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          Shu demo ish joyining shifokor ko‘rinishiga o‘tib, yuborilgan qaydlarga L4 javob bering.
+                          {t('Shu demo ish joyining shifokor ko‘rinishiga o‘tib, yuborilgan qaydlarga L4 javob bering.')}
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           <Button
@@ -1184,10 +1187,10 @@ export function TelegramMiniApp({
                             onClick={() => void startDemoSession('doctor')}
                           >
                             <ArrowRightLeft data-icon="inline-start" aria-hidden="true" />
-                            <span>Shifokor ko‘rinishi (Mini App)</span>
+                            <span>{t('Shifokor ko‘rinishi (Mini App)')}</span>
                           </Button>
                           <Button asChild variant="outline">
-                            <Link href="/">Asosiy veb sahifa</Link>
+                            <Link href="/">{t('Asosiy veb sahifa')}</Link>
                           </Button>
                         </div>
                       </section>

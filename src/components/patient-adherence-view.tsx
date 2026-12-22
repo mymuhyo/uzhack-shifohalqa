@@ -1,3 +1,5 @@
+'use client';
+
 import type {
   AdherenceCounts,
   DailyStepReading,
@@ -5,22 +7,12 @@ import type {
   MedicationAdherenceBreakdown,
   StepSource,
 } from '@/lib/adherence';
+import { stepSourceLabels } from '@/lib/step-source-labels';
 import { Badge } from '@/components/ui/badge';
 import { PatientStepsForm } from './patient-steps-form';
 import styles from './patient-adherence.module.css';
-
-const numberFormat = new Intl.NumberFormat('uz-Latn-UZ');
-const timestampFormat = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Tashkent',
-});
-
-export const stepSourceLabels: Record<StepSource, string> = {
-  device_sensor: 'Telefon sensori (auto-sync)',
-  demo_sim: 'Demo simulyatsiya (Android)',
-  self_report: 'Qo‘lda kiritildi',
-};
+import { useT } from '@/components/language';
+import { dateTimeFormat, numberFormat } from '@/lib/format';
 
 const shortStepSource: Record<StepSource, string> = {
   device_sensor: 'Telefon sensori',
@@ -36,28 +28,29 @@ const unitDisplay: Record<string, string> = {
 };
 
 export function AdherenceSummary({ counts, period }: { counts: AdherenceCounts; period: 'today' | 'week' }) {
+  const t = useT();
   const headingId = `adherence-${period}`;
   const { scheduled, completed, answered } = counts;
-  const completion = `${completed}/${scheduled} vazifa bajarildi`;
+  const completion = t(`${completed}/${scheduled} vazifa bajarildi`);
 
   return (
     <article className={styles.summary}>
-      <h3 id={headingId}>{period === 'today' ? 'Bugun' : 'Oxirgi 7 kun'}</h3>
+      <h3 id={headingId}>{period === 'today' ? t('Bugun') : t('Oxirgi 7 kun')}</h3>
       {scheduled === 0 ? (
-        <p>Rejalashtirilgan vazifa yo‘q.</p>
+        <p>{t('Rejalashtirilgan vazifa yo‘q.')}</p>
       ) : (
         <div className={styles.summaryBody}>
           <div>
-            <p className={styles.completion} aria-hidden="true">{completion}</p>
-            <p>{answered}/{scheduled} vazifaga javob berildi</p>
-            <p>{scheduled - answered} ta javobsiz vazifa</p>
+            <p className={styles.completion} aria-hidden="true">{t(completion)}</p>
+            <p>{t(`${answered}/${scheduled} vazifaga javob berildi`)}</p>
+            <p>{t(`${scheduled - answered} ta javobsiz vazifa`)}</p>
           </div>
           <progress
             className={period === 'today' ? styles.visuallyHidden : styles.bar}
             value={completed}
             max={scheduled}
             aria-labelledby={headingId}
-            aria-valuetext={completion}
+            aria-valuetext={t(completion)}
           />
           {period === 'today' && (
             <div
@@ -73,10 +66,11 @@ export function AdherenceSummary({ counts, period }: { counts: AdherenceCounts; 
 }
 
 export function MedicationBreakdown({ items }: { items?: MedicationAdherenceBreakdown[] }) {
+  const t = useT();
   if (!items || items.length === 0) return null;
   return (
     <div className="mt-4 flex flex-col gap-2">
-      <h3 className="text-sm font-semibold text-foreground">Har bir dori bo‘yicha 7 kunlik ijro</h3>
+      <h3 className="text-sm font-semibold text-foreground">{t('Har bir dori bo‘yicha 7 kunlik ijro')}</h3>
       <div className="grid gap-2 sm:grid-cols-2">
         {items.map((med) => (
           <div
@@ -88,7 +82,7 @@ export function MedicationBreakdown({ items }: { items?: MedicationAdherenceBrea
               {med.strength !== null ? ` (${med.strength} ${unitDisplay[med.strengthUnit] ?? med.strengthUnit})` : ''}
             </span>
             <span className="text-xs tabular-nums text-muted-foreground">
-              {med.week.taken}/{med.week.scheduled} ichildi · {med.week.missed} qoldirildi · {med.week.unanswered} javobsiz
+              {t(`${med.week.taken}/${med.week.scheduled} ichildi · ${med.week.missed} qoldirildi · ${med.week.unanswered} javobsiz`)}
             </span>
           </div>
         ))}
@@ -106,12 +100,13 @@ export function StepTrendList({
   goal: number;
   showDualSources: boolean;
 }) {
+  const t = useT();
   if (!trend || trend.length === 0) return null;
   const maxRef = Math.max(goal, ...trend.map((t) => t.effectiveCount ?? 0), 1000);
 
   return (
-    <div className="mt-4 flex flex-col gap-2" aria-label="7 kunlik qadam grafigi">
-      <h3 className="text-sm font-semibold text-foreground">7 kunlik qadamlar</h3>
+    <div className="mt-4 flex flex-col gap-2" aria-label={t('7 kunlik qadam grafigi')}>
+      <h3 className="text-sm font-semibold text-foreground">{t('7 kunlik qadamlar')}</h3>
       <ul className="grid gap-1.5" role="list">
         {trend.map((day) => {
           const count = day.effectiveCount ?? 0;
@@ -136,11 +131,11 @@ export function StepTrendList({
                     </div>
                     <div className="flex flex-wrap gap-1">
                       <Badge variant={day.effectiveSource === 'device_sensor' ? 'ok' : 'outline'} className="text-[11px]">
-                        {shortStepSource[day.effectiveSource]}
+                        {t(shortStepSource[day.effectiveSource])}
                       </Badge>
                       {showDualSources && day.deviceSensor && day.selfReport && (
                         <span className="text-[11px] text-muted-foreground tabular-nums">
-                          (Sensor: {numberFormat.format(day.deviceSensor.count)} · Qo‘lda: {numberFormat.format(day.selfReport.count)})
+                          {t(`(Sensor: ${numberFormat.format(day.deviceSensor.count)} · Qo‘lda: ${numberFormat.format(day.selfReport.count)})`)}
                         </span>
                       )}
                     </div>
@@ -151,7 +146,7 @@ export function StepTrendList({
                 </>
               ) : (
                 <>
-                  <span className="text-muted-foreground">Qadam kiritilmagan</span>
+                  <span className="text-muted-foreground">{t('Qadam kiritilmagan')}</span>
                   <span className="text-muted-foreground">—</span>
                 </>
               )}
@@ -178,11 +173,12 @@ export function PatientAdherenceView({
   stepTrend?: DailyStepTrendPoint[];
   isDemo: boolean;
 }) {
+  const t = useT();
   return (
     <div className="ledger">
       <section>
-        <h2>Reja ijrosi</h2>
-        <p>Toshkent vaqti bo‘yicha muddati kelgan dori va qon bosimi vazifalari.</p>
+        <h2>{t('Reja ijrosi')}</h2>
+        <p>{t('Toshkent vaqti bo‘yicha muddati kelgan dori va qon bosimi vazifalari.')}</p>
         <div className={styles.summaries}>
           <AdherenceSummary counts={adherence.today} period="today" />
           <AdherenceSummary counts={adherence.week} period="week" />
@@ -191,23 +187,23 @@ export function PatientAdherenceView({
       </section>
 
       <section>
-        <h2 id="daily-steps-title">Bugungi qadamlar</h2>
-        <p>Shifokor belgilagan kunlik maqsad: {numberFormat.format(stepGoal)} qadam.</p>
+        <h2 id="daily-steps-title">{t('Bugungi qadamlar')}</h2>
+        <p>{t(`Shifokor belgilagan kunlik maqsad: ${numberFormat.format(stepGoal)} qadam.`)}</p>
         {steps ? (
           <div className={styles.stepRecord}>
             <p className={styles.completion}>
-              {numberFormat.format(steps.count)} / {numberFormat.format(stepGoal)} qadam{' '}
+              {t(`${numberFormat.format(steps.count)} / ${numberFormat.format(stepGoal)} qadam`)}{' '}
               <span className={`status-pill ${steps.count >= stepGoal ? 'status-ok' : 'status-warn'}`}>
-                {steps.count >= stepGoal ? 'Maqsad bajarildi' : 'Jarayonda'}
+                {steps.count >= stepGoal ? t('Maqsad bajarildi') : t('Jarayonda')}
               </span>
             </p>
             <p>
-              {stepSourceLabels[steps.source]} · L{steps.level} · AI rejimi {steps.aiMode}
+              {t(`${stepSourceLabels[steps.source]} · L${steps.level} · AI rejimi ${steps.aiMode}`)}
             </p>
-            <p><time dateTime={steps.updatedAt}>{timestampFormat.format(new Date(steps.updatedAt))}</time> · Toshkent</p>
+            <p><time dateTime={steps.updatedAt}>{dateTimeFormat.format(new Date(steps.updatedAt))}</time>{' '}{t('· Toshkent')}</p>
           </div>
         ) : (
-          <p>Bugun qadamlar hali kiritilmagan (Android ilovasidan avtomatik sinxronlanadi yoki qo‘lda kiriting).</p>
+          <p>{t('Bugun qadamlar hali kiritilmagan (Android ilovasidan avtomatik sinxronlanadi yoki qo‘lda kiriting).')}</p>
         )}
         <PatientStepsForm defaultSteps={steps?.count} isDemo={isDemo} />
         <StepTrendList trend={stepTrend} goal={stepGoal} showDualSources={false} />

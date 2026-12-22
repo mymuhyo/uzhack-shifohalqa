@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { doctorReplyTemplates } from '@/lib/clinical-templates';
+import { useT } from '@/components/language';
 
 export function DoctorReviewForm({
   action,
@@ -27,6 +28,7 @@ export function DoctorReviewForm({
   isDemo?: boolean;
   patientId?: string | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const [reply, setReply] = useState('');
   const [note, setNote] = useState('');
@@ -39,7 +41,7 @@ export function DoctorReviewForm({
   async function submitDecision(decision: 'approved' | 'retake') {
     if (isDemo || pendingDecision) return;
     if (!reply.trim()) {
-      setError('Bemorga javob matnini kiriting.');
+      setError(t('Bemorga javob matnini kiriting.'));
       return;
     }
     setPendingDecision(decision);
@@ -58,13 +60,13 @@ export function DoctorReviewForm({
         }),
       });
       if (!response.ok) {
-        setError('Qarorni saqlab bo‘lmadi. Sahifani yangilab qayta urinib ko‘ring.');
+        setError(t('Qarorni saqlab bo‘lmadi. Sahifani yangilab qayta urinib ko‘ring.'));
         return;
       }
-      toast.success(decision === 'approved' ? 'Qayd L4 darajasida tasdiqlandi.' : 'Qayta o‘lchash so‘raldi.');
+      toast.success(decision === 'approved' ? t('Qayd L4 darajasida tasdiqlandi.') : t('Qayta o‘lchash so‘raldi.'));
       router.refresh();
     } catch {
-      setError('Tarmoq xatosi. Qayta urinib ko‘ring.');
+      setError(t('Tarmoq xatosi. Qayta urinib ko‘ring.'));
     } finally {
       setPendingDecision(null);
     }
@@ -88,7 +90,7 @@ export function DoctorReviewForm({
     >
       <input type="hidden" name={idFieldName} value={idFieldValue} />
       <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">Tezkor javob shablonlari (1 klik)</span>
+        <span className="text-sm font-semibold">{t('Tezkor javob shablonlari')}</span>
         <div className="template-chips">
           {templates.map((template) => (
             <button
@@ -106,7 +108,7 @@ export function DoctorReviewForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={replyId} className="text-sm font-semibold">
-          Bemorga javob
+          {t('Bemorga javob')}
         </label>
         <Textarea
           id={replyId}
@@ -122,10 +124,10 @@ export function DoctorReviewForm({
       <div className="flex flex-col gap-1.5 rounded-lg border border-dashed border-border bg-secondary/45 p-3">
         <label htmlFor={noteId} className="flex items-center gap-1.5 text-sm font-semibold">
           <Lock className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <span>Ichki izoh (ixtiyoriy)</span>
+          <span>{t('Ichki izoh (ixtiyoriy)')}</span>
         </label>
         <p className="text-xs text-muted-foreground">
-          Faqat shifokor ko‘radi — bemor va yaqinimga chiqarilmaydi.
+          {t('Faqat shifokor ko‘radi — bemor va yaqinimga chiqarilmaydi.')}
         </p>
         <Textarea
           id={noteId}
@@ -139,18 +141,18 @@ export function DoctorReviewForm({
 
       {error && (
         <p role="alert" className="text-sm font-semibold text-[var(--urgent)]">
-          {error}
+          {t(error)}
         </p>
       )}
 
       <div className="flex flex-wrap gap-2">
         <Button name="decision" value="approved" type="submit" disabled={pendingDecision !== null}>
           {pendingDecision === 'approved' ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <Check data-icon="inline-start" aria-hidden="true" />}
-          <span>Qaydni tasdiqlash</span>
+          <span>{t('Qaydni tasdiqlash')}</span>
         </Button>
         <Button name="decision" value="retake" type="submit" variant="outline" disabled={pendingDecision !== null}>
           {pendingDecision === 'retake' ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
-          <span>Qayta o‘lchashni so‘rash</span>
+          <span>{t('Qayta o‘lchashni so‘rash')}</span>
         </Button>
       </div>
     </form>

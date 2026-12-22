@@ -5,6 +5,8 @@ import { AlertCircle, Clock, Film, Loader2, Play, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ExerciseFlaggedSegment } from '@/lib/exercise-video-store';
+import { useT } from '@/components/language';
+import { dateTimeFormat } from '@/lib/format';
 
 type PlaybackData = {
   status: 'active';
@@ -13,12 +15,6 @@ type PlaybackData = {
   expiresAt: string;
   flaggedSegments: ExerciseFlaggedSegment[];
 };
-
-const shortTime = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Tashkent',
-});
 
 function formatMs(ms: number) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -38,6 +34,7 @@ export function DoctorExerciseVideoPlayer({
   videoExpiresAt: string | null;
   videoExpired: boolean;
 }) {
+  const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [loading, setLoading] = useState(false);
   const [playback, setPlayback] = useState<PlaybackData | null>(null);
@@ -52,10 +49,10 @@ export function DoctorExerciseVideoPlayer({
       <div className="mt-3 rounded-[7.2px] border border-border bg-secondary/50 p-3 text-sm">
         <div className="flex items-center gap-2 font-semibold text-foreground">
           <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
-          <span>Video saqlash muddati tugagan</span>
+          <span>{t('Video saqlash muddati tugagan')}</span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          Maxfiylik siyosatiga ko‘ra video o‘chirilgan, ammo barcha CV o‘lchovlari va shifokor javobi saqlanib qolgan.
+          {t('Maxfiylik siyosatiga ko‘ra video o‘chirilgan, ammo barcha CV o‘lchovlari va shifokor javobi saqlanib qolgan.')}
         </p>
       </div>
     );
@@ -72,13 +69,13 @@ export function DoctorExerciseVideoPlayer({
         return;
       }
       if (!response.ok) {
-        setError('Videoni yuklab bo‘lmadi. Qayta urinib ko‘ring.');
+        setError(t('Videoni yuklab bo‘lmadi. Qayta urinib ko‘ring.'));
         return;
       }
       const data = (await response.json()) as PlaybackData;
       setPlayback(data);
     } catch {
-      setError('Aloqa xatosi. Qayta urinib ko‘ring.');
+      setError(t('Aloqa xatosi. Qayta urinib ko‘ring.'));
     } finally {
       setLoading(false);
     }
@@ -97,7 +94,7 @@ export function DoctorExerciseVideoPlayer({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <Film className="size-4 text-primary" aria-hidden="true" />
-            <span>Bemor ruxsat bergan to‘liq video</span>
+            <span>{t('Bemor ruxsat bergan to‘liq video')}</span>
           </span>
           {videoDurationSec !== null && (
             <Badge variant="secondary" className="tabular-nums">
@@ -108,21 +105,21 @@ export function DoctorExerciseVideoPlayer({
         {!playback && (
           <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => void loadVideo()}>
             {loading ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <Play data-icon="inline-start" aria-hidden="true" />}
-            <span>{loading ? 'Yuklanmoqda…' : 'To‘liq videoni ko‘rish'}</span>
+            <span>{loading ? t('Yuklanmoqda…') : t('To‘liq videoni ko‘rish')}</span>
           </Button>
         )}
       </div>
 
       {videoExpiresAt && (
         <p className="text-xs text-muted-foreground">
-          Saqlash muddati: {shortTime.format(new Date(videoExpiresAt))} gacha
+          {t(`Saqlash muddati: ${dateTimeFormat.format(new Date(videoExpiresAt))} gacha`)}
         </p>
       )}
 
       {error && (
         <p role="alert" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--urgent)]">
           <AlertCircle className="size-3.5" aria-hidden="true" />
-          <span>{error}</span>
+          <span>{t(error)}</span>
         </p>
       )}
 
@@ -141,11 +138,11 @@ export function DoctorExerciseVideoPlayer({
 
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-muted-foreground">
-              Belgilangan sikl markerlari ({playback.flaggedSegments.length})
+              {t(`Belgilangan sikl markerlari (${playback.flaggedSegments.length})`)}
             </span>
             {playback.flaggedSegments.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                Bu videoga alohida muammoli sikl markeri biriktirilmagan.
+                {t('Bu videoga alohida muammoli sikl markeri biriktirilmagan.')}
               </p>
             ) : (
               <div className="flex flex-col gap-2">
@@ -167,13 +164,13 @@ export function DoctorExerciseVideoPlayer({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <span className="font-semibold text-foreground tabular-nums">
-                          {seg.cycleIndex + 1}-takror · {formatMs(seg.fromMs)}–{formatMs(seg.toMs)}
+                          {t(`${seg.cycleIndex + 1}-takror · ${formatMs(seg.fromMs)}–${formatMs(seg.toMs)}`)}
                         </span>
                         <Badge variant={seg.severity === 'red' ? 'urgent' : seg.severity === 'yellow' ? 'warn' : 'ok'}>
                           {seg.peakAngleDeg !== null ? `${Math.round(seg.peakAngleDeg)}°` : seg.severity}
                         </Badge>
                       </div>
-                      <p className="text-muted-foreground">{seg.summaryUz}</p>
+                      <p className="text-muted-foreground">{t(seg.summaryUz)}</p>
                       {aiObs && (
                         <p className="inline-flex items-start gap-1 text-[11px] text-muted-foreground">
                           <Sparkles className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden="true" />

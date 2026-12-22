@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { maximumDailySteps } from '@/lib/adherence';
 import { useClinicalClient, useHydrated } from '@/lib/clinical-client-fetch';
 import styles from './patient-adherence.module.css';
+import { useT } from '@/components/language';
 
 export function PatientStepsForm({
   defaultSteps,
@@ -16,6 +17,7 @@ export function PatientStepsForm({
   defaultSteps?: number;
   isDemo: boolean;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const hydrated = useHydrated();
   const useJsonApi = !isDemo || client.bearerToken !== null;
@@ -29,7 +31,7 @@ export function PatientStepsForm({
     const count = Number(steps.trim());
     if (!Number.isInteger(count) || count < 0 || count > maximumDailySteps) {
       client.hapticNotify('error');
-      toast.error('Qadamlar sonini to‘g‘ri kiriting.');
+      toast.error(t('Qadamlar sonini to‘g‘ri kiriting.'));
       return;
     }
     setPending(true);
@@ -40,15 +42,15 @@ export function PatientStepsForm({
       });
       if (!response.ok) {
         client.hapticNotify('error');
-        toast.error('Qadamlarni saqlab bo‘lmadi.');
+        toast.error(t('Qadamlarni saqlab bo‘lmadi.'));
         return;
       }
       client.hapticNotify('success');
-      toast.success('Bugungi qadamlar saqlandi.');
+      toast.success(t('Bugungi qadamlar saqlandi.'));
       client.refresh();
     } catch {
       client.hapticNotify('error');
-      toast.error('Aloqa uzildi.');
+      toast.error(t('Aloqa uzildi.'));
     } finally {
       setPending(false);
     }
@@ -63,7 +65,7 @@ export function PatientStepsForm({
       aria-labelledby="daily-steps-title"
     >
       <label htmlFor="daily-steps" className="text-sm font-semibold">
-        Qadamlar soni
+        {t('Qadamlar soni')}
       </label>
       <Input
         id="daily-steps"
@@ -82,7 +84,7 @@ export function PatientStepsForm({
         ) : (
           <Footprints data-icon="inline-start" aria-hidden="true" />
         )}
-        <span>Qadamlarni saqlash</span>
+        <span>{t('Qadamlarni saqlash')}</span>
       </Button>
     </form>
   );

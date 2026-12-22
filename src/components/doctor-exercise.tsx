@@ -8,12 +8,8 @@ import type { ClinicalActor } from '@/lib/clinical-types';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import styles from './doctor-clinical.module.css';
-
-const localTime = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Tashkent',
-});
+import { getT } from '@/lib/i18n/server';
+import { dateTimeFormat } from '@/lib/format';
 
 const sourceNames = {
   live_camera: 'Jonli kamera',
@@ -21,7 +17,7 @@ const sourceNames = {
   self_report: 'Bemor qaydi',
 };
 
-function ExerciseReview({
+async function ExerciseReview({
   attempt,
   isDemo,
   patientId,
@@ -30,10 +26,11 @@ function ExerciseReview({
   isDemo: boolean;
   patientId: string | null;
 }) {
+  const t = await getT();
   if (attempt.review) {
     return (
       <div className={styles.reviewed}>
-        <h4>{attempt.review.decision === 'retake' ? 'Qayta o‘lchash so‘raldi' : 'Ko‘rib chiqildi'}</h4>
+        <h4>{attempt.review.decision === 'retake' ? t('Qayta o‘lchash so‘raldi') : t('Ko‘rib chiqildi')}</h4>
         <p>{attempt.review.body}</p>
       </div>
     );
@@ -50,6 +47,7 @@ export async function DoctorExercise({
   initialPlan?: ExercisePlanData;
   initialAttempts?: ExerciseAttemptsData;
 }) {
+  const t = await getT();
   const data =
     initialPlan !== undefined && initialAttempts !== undefined
       ? ([initialPlan, initialAttempts] as const)
@@ -57,7 +55,7 @@ export async function DoctorExercise({
           initialPlan !== undefined ? Promise.resolve(initialPlan) : readExercisePlan(actor),
           initialAttempts !== undefined ? Promise.resolve(initialAttempts) : readExerciseAttempts(actor),
         ]).catch(() => null);
-  if (!data) return <p className="notice" role="alert">Mashq bo‘limini yuklab bo‘lmadi.</p>;
+  if (!data) return <p className="notice" role="alert">{t('Mashq bo‘limini yuklab bo‘lmadi.')}</p>;
   const [plan, attempts] = data;
   const isDemo = actor.isDemo === true;
 
@@ -68,14 +66,14 @@ export async function DoctorExercise({
           <CardHeader>
             <CardTitle className="text-xl font-medium">
               <h2 id="exercise-heading" className="text-inherit font-inherit leading-inherit">
-                {plan ? exerciseCatalog[plan.movement].title : 'O‘tirib-turish mashqi'}
+                {plan ? t(exerciseCatalog[plan.movement].title) : t('O‘tirib-turish mashqi')}
               </h2>
             </CardTitle>
           </CardHeader>
           <CardContent>
             {plan ? (
               <p className="text-sm text-muted-foreground tabular-nums">
-                Reja: {plan.targetReps} takror · {exerciseCatalog[plan.movement].jointLabel.toLowerCase()} burchagi {plan.targetAngle}°.
+                {t(`Reja: ${plan.targetReps} takror · ${exerciseCatalog[plan.movement].jointLabel.toLowerCase()} burchagi ${plan.targetAngle}°.`)}
               </p>
             ) : (
               <DoctorExercisePlanForm isDemo={isDemo} patientId={actor.patientId} />
@@ -86,7 +84,7 @@ export async function DoctorExercise({
 
       {attempts.length > 0 && (
         <section>
-          <h2>Mashq qaydlari</h2>
+          <h2>{t('Mashq qaydlari')}</h2>
           <ul className={styles.queue}>
             {attempts.map((attempt) => (
               <li
@@ -106,49 +104,48 @@ export async function DoctorExercise({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 id={`exercise-attempt-${attempt.id}`}>
                       {attempt.sample
-                        ? 'CDC namuna videosi'
+                        ? t('CDC namuna videosi')
                         : attempt.reason === 'pain'
-                          ? 'Og‘riq bildirildi'
-                          : sourceNames[attempt.source]}{' '}
+                          ? t('Og‘riq bildirildi')
+                          : t(sourceNames[attempt.source])}{' '}
                       · L{attempt.level}
                     </h3>
                     <div className="flex flex-wrap gap-1.5">
-                      {attempt.android && <Badge variant="secondary">Android</Badge>}
+                      {attempt.android && <Badge variant="secondary">{t('Android')}</Badge>}
                       {attempt.flagColor && (
                         <Badge variant={attempt.flagColor === 'red' ? 'urgent' : 'warn'}>
-                          {attempt.flagColor === 'red' ? 'Tez ko‘rib chiqish' : 'Tekshirish'}
-                          {attempt.similarMotion && ' · O‘xshash harakat'}
+                          {attempt.flagColor === 'red' ? t('Tez ko‘rib chiqish') : t('Tekshirish')}
+                          {attempt.similarMotion && t(' · O‘xshash harakat')}
                         </Badge>
                       )}
                     </div>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    <time dateTime={attempt.createdAt}>{localTime.format(new Date(attempt.createdAt))}</time> · Toshkent
+                    <time dateTime={attempt.createdAt}>{dateTimeFormat.format(new Date(attempt.createdAt))}</time>{' '}{t('· Toshkent')}
                   </p>
                   <p className="text-sm text-muted-foreground tabular-nums">
-                    Vazifa kuni · <time dateTime={attempt.scheduledDate}>{attempt.scheduledDate}</time>
+                    {t('Vazifa kuni ·')}{' '}<time dateTime={attempt.scheduledDate}>{attempt.scheduledDate}</time>
                   </p>
                   {attempt.validReps !== null && (
                     <p className="mt-1 text-sm font-medium tabular-nums">
-                      {attempt.validReps} takror{attempt.shallowReps !== null && ` · ${attempt.shallowReps} chala`}
+                      {t(`${attempt.validReps} takror`)}{attempt.shallowReps !== null && t(` · ${attempt.shallowReps} chala`)}
                     </p>
                   )}
                   {attempt.minAngle !== null && attempt.confidence !== null && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                      {exerciseCatalog[attempt.movement].direction === 'extend' ? 'Eng katta burchak' : 'Eng kichik burchak'}{' '}
-                      {attempt.minAngle.toFixed(1)}° · Tayanch nuqtalari ishonchi {Math.round(attempt.confidence * 100)}%
+                      {t(`${exerciseCatalog[attempt.movement].direction === 'extend' ? t('Eng katta burchak') : t('Eng kichik burchak')} ${attempt.minAngle.toFixed(1)}° · Tayanch nuqtalari ishonchi ${Math.round(attempt.confidence * 100)}%`)}
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    AI rejimi {attempt.aiMode}
-                    {!attempt.sample && attempt.reason !== 'pain' && ` · ${attempt.primary ? 'Asosiy urinish' : 'Qayta urinish'}`}
+                    {t(`AI rejimi ${attempt.aiMode}`)}
+                    {!attempt.sample && attempt.reason !== 'pain' && ` · ${attempt.primary ? t('Asosiy urinish') : t('Qayta urinish')}`}
                   </p>
                   {attempt.diagnostics?.doctorSummaryUz && (
-                    <p className="mt-1.5 text-sm text-foreground">{attempt.diagnostics.doctorSummaryUz}</p>
+                    <p className="mt-1.5 text-sm text-foreground">{t(attempt.diagnostics.doctorSummaryUz)}</p>
                   )}
                   {attempt.source !== 'self_report' && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      O‘lchov manbasi · {attempt.android ? 'Android ilovasi' : 'Bemor brauzeri'}. Server o‘lchovni mustaqil tasdiqlamaydi.
+                      {t(`O‘lchov manbasi · ${attempt.android ? t('Android ilovasi') : t('Bemor brauzeri')}. Server o‘lchovni mustaqil tasdiqlamaydi.`)}
                     </p>
                   )}
                   <DoctorExerciseVideoPlayer

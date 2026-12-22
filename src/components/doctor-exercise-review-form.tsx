@@ -6,6 +6,7 @@ import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/components/language';
 
 export function DoctorExerciseReviewForm({
   attemptId,
@@ -16,6 +17,7 @@ export function DoctorExerciseReviewForm({
   isDemo: boolean;
   patientId: string | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const [decision, setDecision] = useState<'reviewed' | 'retake'>('reviewed');
   const [reply, setReply] = useState('');
@@ -40,13 +42,13 @@ export function DoctorExerciseReviewForm({
         }),
       });
       if (!response.ok) {
-        setError('Javobni saqlab bo‘lmadi.');
+        setError(t('Javobni saqlab bo‘lmadi.'));
         return;
       }
-      toast.success('Mashq bo‘yicha javob saqlandi.');
+      toast.success(t('Mashq bo‘yicha javob saqlandi.'));
       router.refresh();
     } catch {
-      setError('Tarmoq xatosi.');
+      setError(t('Tarmoq xatosi.'));
     } finally {
       setPending(false);
     }
@@ -55,7 +57,7 @@ export function DoctorExerciseReviewForm({
   return (
     <details className="mt-3">
       <summary className="min-h-10 w-fit cursor-pointer py-2 text-sm font-semibold underline underline-offset-4">
-        Ko‘rib chiqish
+        {t('Ko‘rib chiqish')}
       </summary>
       <form
         action="/api/demo/exercise-review"
@@ -65,11 +67,11 @@ export function DoctorExerciseReviewForm({
         aria-labelledby={`exercise-review-${attemptId}`}
       >
         <h4 id={`exercise-review-${attemptId}`} className="text-sm font-semibold">
-          Bemorga javob
+          {t('Bemorga javob')}
         </h4>
         <input type="hidden" name="attemptId" value={attemptId} />
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-semibold">Qaror</legend>
+          <legend className="mb-1 text-sm font-semibold">{t('Qaror')}</legend>
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
             <input
               name="decision"
@@ -79,7 +81,7 @@ export function DoctorExerciseReviewForm({
               onChange={() => setDecision('reviewed')}
               className="size-4 accent-[var(--action)]"
             />
-            <span>Ko‘rib chiqildi</span>
+            <span>{t('Ko‘rib chiqildi')}</span>
           </label>
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
             <input
@@ -90,12 +92,12 @@ export function DoctorExerciseReviewForm({
               onChange={() => setDecision('retake')}
               className="size-4 accent-[var(--action)]"
             />
-            <span>Qayta o‘lchash so‘ralsin</span>
+            <span>{t('Qayta o‘lchash so‘ralsin')}</span>
           </label>
         </fieldset>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`exercise-reply-${attemptId}`} className="text-sm font-semibold">
-            Mashq bo‘yicha javob (majburiy)
+            {t('Mashq bo‘yicha javob (majburiy)')}
           </label>
           <Textarea
             id={`exercise-reply-${attemptId}`}
@@ -109,13 +111,13 @@ export function DoctorExerciseReviewForm({
         </div>
         {error && (
           <p role="alert" className="text-sm font-semibold text-[var(--urgent)]">
-            {error}
+            {t(error)}
           </p>
         )}
         <div>
           <Button type="submit" disabled={pending}>
             {pending ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <Check data-icon="inline-start" aria-hidden="true" />}
-            <span>Javobni yuborish</span>
+            <span>{t('Javobni yuborish')}</span>
           </Button>
         </div>
       </form>

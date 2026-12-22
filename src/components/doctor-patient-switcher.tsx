@@ -2,39 +2,41 @@ import Link from 'next/link';
 import { Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { AssignedPatientSummary } from '@/lib/role-page-context';
+import { getT } from '@/lib/i18n/server';
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/);
   return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || 'B';
 }
 
-export function DoctorPatientSwitcher({
+export async function DoctorPatientSwitcher({
   patients,
   selectedPatientId,
 }: {
   patients: readonly AssignedPatientSummary[];
   selectedPatientId: string | null;
 }) {
+  const t = await getT();
   if (patients.length === 0) {
     return (
       <p className="notice" role="status">
-        Sizga hozircha bemor biriktirilmagan.
+        {t('Sizga hozircha bemor biriktirilmagan.')}
       </p>
     );
   }
 
   return (
     <section
-      aria-label="Biriktirilgan bemorlar ro‘yxati"
+      aria-label={t('Biriktirilgan bemorlar ro‘yxati')}
       className="mt-4 rounded-[7.2px] border border-border bg-card p-3.5"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
           <Users className="size-4 text-primary" aria-hidden="true" />
-          <span>Bemorlar navbati ({patients.length})</span>
+          <span>{t(`Bemorlar navbati (${patients.length})`)}</span>
         </span>
         <span className="text-xs text-muted-foreground">
-          Tartib: shoshilinchdan tekshiruvga
+          {t('Tartib: shoshilinchdan tekshiruvga')}
         </span>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -67,16 +69,16 @@ export function DoctorPatientSwitcher({
               <span className="flex shrink-0 items-center gap-1">
                 {patient.openUrgent > 0 && (
                   <Badge variant="urgent" className="tabular-nums">
-                    {patient.openUrgent} qizil
+                    {t(`${patient.openUrgent} qizil`)}
                   </Badge>
                 )}
                 {patient.openWarning > 0 && (
                   <Badge variant="warn" className="tabular-nums">
-                    {patient.openWarning} sariq
+                    {t(`${patient.openWarning} sariq`)}
                   </Badge>
                 )}
                 {patient.openUrgent === 0 && patient.openWarning === 0 && (
-                  <Badge variant="ok">Tinch</Badge>
+                  <Badge variant="ok">{t('Tinch')}</Badge>
                 )}
               </span>
             </Link>

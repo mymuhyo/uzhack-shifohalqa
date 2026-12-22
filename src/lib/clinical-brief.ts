@@ -9,6 +9,7 @@ import {
 import { exerciseCatalog } from './pose/diagnostics';
 import type { ClinicalView } from './clinical-types';
 import type { readExerciseAttempts, readExercisePlan } from './exercise-store';
+import { dateTimeFormat } from './format';
 
 export type ActivityDashboardData =
   | (Omit<NonNullable<Awaited<ReturnType<typeof getActivityDashboard>>>, 'dailyStepGoal'> & {
@@ -46,12 +47,6 @@ export type ClinicalBrief = {
   lines: string[];
   plainText: string;
 };
-
-const tashkentDateTime = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Tashkent',
-});
 
 export function buildClinicalBrief({
   patientName,
@@ -188,7 +183,7 @@ export function buildClinicalBrief({
   const plainText = [
     `ShifoHalqa · 7 kunlik klinik xulosa (sintetik demo)`,
     `Bemor: ${patientName}`,
-    `Vaqt: ${tashkentDateTime.format(new Date(generatedAt))} (Toshkent)`,
+    `Vaqt: ${dateTimeFormat.format(new Date(generatedAt))} (Toshkent)`,
     `Holat: ${headline}`,
     ...lines.map((line) => `- ${line}`),
     `Eslatma: Klinik qarorni shifokor qabul qiladi; AI faqat o‘lchov va matn tayyorlashda yordam beradi.`,

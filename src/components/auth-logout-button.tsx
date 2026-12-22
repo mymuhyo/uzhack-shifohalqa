@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/components/language';
 
 export function AuthLogoutButton() {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +26,7 @@ export function AuthLogoutButton() {
   return (
     <Button type="button" variant="outline" size="default" disabled={busy} onClick={() => void logout()}>
       <LogOut data-icon="inline-start" aria-hidden="true" />
-      <span>{busy ? 'Chiqilmoqda…' : 'Hisobdan chiqish'}</span>
+      <span>{busy ? t('Chiqilmoqda…') : t('Hisobdan chiqish')}</span>
     </Button>
   );
 }

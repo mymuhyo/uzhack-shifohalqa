@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useClinicalClient, useHydrated } from '@/lib/clinical-client-fetch';
 import styles from './patient-clinical.module.css';
+import { useT } from '@/components/language';
 
 export function PatientSupplyFollowupActions({
   flagId,
@@ -14,6 +15,7 @@ export function PatientSupplyFollowupActions({
   flagId: string;
   isDemo: boolean;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const hydrated = useHydrated();
   const useJsonApi = !isDemo || client.bearerToken !== null;
@@ -29,15 +31,15 @@ export function PatientSupplyFollowupActions({
       });
       if (!response.ok) {
         client.hapticNotify('error');
-        toast.error('Xabarni yuborib bo‘lmadi.');
+        toast.error(t('Xabarni yuborib bo‘lmadi.'));
         return;
       }
       client.hapticNotify('success');
-      toast.success(kind === 'supply_resolved' ? 'Dori ta’minoti tasdiqlandi.' : 'Shifokorga xabar yuborildi.');
+      toast.success(kind === 'supply_resolved' ? t('Dori ta’minoti tasdiqlandi.') : t('Shifokorga xabar yuborildi.'));
       client.refresh();
     } catch {
       client.hapticNotify('error');
-      toast.error('Tarmoq xatosi.');
+      toast.error(t('Tarmoq xatosi.'));
     } finally {
       setPending(null);
     }
@@ -62,7 +64,7 @@ export function PatientSupplyFollowupActions({
           ) : (
             <Check data-icon="inline-start" aria-hidden="true" />
           )}
-          <span>Dorini oldim va ichdim</span>
+          <span>{t('Dorini oldim va ichdim')}</span>
         </Button>
       </form>
       <form action="/api/demo/followup" method="post" onSubmit={handleSubmit('still_need_help')}>
@@ -70,7 +72,7 @@ export function PatientSupplyFollowupActions({
         <input type="hidden" name="kind" value="still_need_help" />
         <button className="text-action" type="submit" disabled={(useJsonApi && !hydrated) || pending !== null}>
           <HelpCircle className="size-4" aria-hidden="true" />
-          <span>Hali yordam kerak</span>
+          <span>{t('Hali yordam kerak')}</span>
         </button>
       </form>
     </div>
@@ -84,6 +86,7 @@ export function PatientMedRetakeFollowupActions({
   flagId: string;
   isDemo: boolean;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const hydrated = useHydrated();
   const useJsonApi = !isDemo || client.bearerToken !== null;
@@ -99,15 +102,15 @@ export function PatientMedRetakeFollowupActions({
       });
       if (!response.ok) {
         client.hapticNotify('error');
-        toast.error('Qayta qayd yuborilmadi.');
+        toast.error(t('Qayta qayd yuborilmadi.'));
         return;
       }
       client.hapticNotify('success');
-      toast.success('Qayta dori qaydi yuborildi.');
+      toast.success(t('Qayta dori qaydi yuborildi.'));
       client.refresh();
     } catch {
       client.hapticNotify('error');
-      toast.error('Tarmoq xatosi.');
+      toast.error(t('Tarmoq xatosi.'));
     } finally {
       setPending(null);
     }
@@ -128,14 +131,14 @@ export function PatientMedRetakeFollowupActions({
         <input type="hidden" name="kind" value="retake_medication" />
         <Button type="submit" size="lg" className="w-full" name="medicationStatus" value="taken" disabled={(useJsonApi && !hydrated) || pending !== null}>
           {pending === 'taken' && <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" />}
-          <span>Qayta tasdiqlash: Ichdim</span>
+          <span>{t('Qayta tasdiqlash: Ichdim')}</span>
         </Button>
       </form>
       <form action="/api/demo/followup" method="post" onSubmit={handleSubmit('missed')}>
         <input type="hidden" name="flagId" value={flagId} />
         <input type="hidden" name="kind" value="retake_medication" />
         <button className="text-action" type="submit" name="medicationStatus" value="missed" disabled={(useJsonApi && !hydrated) || pending !== null}>
-          Hali icha olmadim
+          {t('Hali icha olmadim')}
         </button>
       </form>
     </div>

@@ -8,6 +8,7 @@ import { useClinicalClient } from '@/lib/clinical-client-fetch';
 import type { PlanInput } from '@/lib/clinical-types';
 import type { TeachBackStatus } from '@/lib/teach-back-store';
 import styles from './patient-clinical.module.css';
+import { useT } from '@/components/language';
 
 type Question = {
   id: string;
@@ -29,13 +30,14 @@ export function PatientTeachBack({
   plan: PlanInput;
   initialStatus?: TeachBackStatus | null;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const unit = unitDisplay[plan.medicationStrengthUnit ?? 'mg'] ?? 'mg';
   const strength = plan.medicationStrengthMg;
   const wrongStrength = strength ? strength * 2 : 10;
   const lowBpText =
     plan.targets.minSystolic !== undefined && plan.targets.minDiastolic !== undefined
-      ? ` yoki ${plan.targets.minSystolic}/${plan.targets.minDiastolic} mmHg dan pastga tushsa`
+      ? t(` yoki ${plan.targets.minSystolic}/${plan.targets.minDiastolic} mmHg dan pastga tushsa`)
       : '';
 
   const [simplifiedPrompts, setSimplifiedPrompts] = useState<Record<string, string>>({});
@@ -50,30 +52,30 @@ export function PatientTeachBack({
   const questions: Question[] = [
     {
       id: 'drug',
-      prompt: simplifiedPrompts.med_schedule ?? '1. Shifokor yozgan dorini qaysi vaqtda ichish kerak?',
+      prompt: simplifiedPrompts.med_schedule ?? t('1. Shifokor yozgan dorini qaysi vaqtda ichish kerak?'),
       options: [
-        { id: 'plan_time', label: `${plan.medicationName} · soat ${plan.medicationTime} da`, correct: true },
-        { id: 'only_pain', label: 'Faqat bosh og‘riganda ichish kerak', correct: false },
+        { id: 'plan_time', label: t(`${plan.medicationName} · soat ${plan.medicationTime} da`), correct: true },
+        { id: 'only_pain', label: t('Faqat bosh og‘riganda ichish kerak'), correct: false },
       ],
     },
     {
       id: 'strength',
-      prompt: '2. Dorixonadan qaysi quvvatdagi qutini olishingiz kerak?',
+      prompt: t('2. Dorixonadan qaysi quvvatdagi qutini olishingiz kerak?'),
       options: [
         {
           id: 'exact',
-          label: strength ? `${strength} ${unit} yozilgan qutini` : 'Shifokor yozgan aniq nomdagi qutini',
+          label: strength ? t(`${strength} ${unit} yozilgan qutini`) : t('Shifokor yozgan aniq nomdagi qutini'),
           correct: true,
         },
-        { id: 'double', label: `${wrongStrength} ${unit} li boshqa qutini`, correct: false },
+        { id: 'double', label: t(`${wrongStrength} ${unit} li boshqa qutini`), correct: false },
       ],
     },
     {
       id: 'redflag',
-      prompt: simplifiedPrompts.safety_target ?? `3. Bosim ${plan.targets.maxSystolic}/${plan.targets.maxDiastolic} mmHg dan oshsa${lowBpText} yoki ko‘krak og‘risa nima qilasiz?`,
+      prompt: simplifiedPrompts.safety_target ?? t(`3. Bosim ${plan.targets.maxSystolic}/${plan.targets.maxDiastolic} mmHg dan oshsa${lowBpText} yoki ko‘krak og‘risa nima qilasiz?`),
       options: [
-        { id: 'report', label: 'Qaydni yuboraman va ahvol og‘irlashsa 103 ga qo‘ng‘iroq qilaman', correct: true },
-        { id: 'ignore', label: 'Hech narsa qilmay keyingi haftagacha kutaman', correct: false },
+        { id: 'report', label: t('Qaydni yuboraman va ahvol og‘irlashsa 103 ga qo‘ng‘iroq qilaman'), correct: true },
+        { id: 'ignore', label: t('Hech narsa qilmay keyingi haftagacha kutaman'), correct: false },
       ],
     },
   ];
@@ -144,11 +146,11 @@ export function PatientTeachBack({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="teachback-heading" className="inline-flex items-center gap-2">
           <BookOpenCheck className="size-5 text-primary" aria-hidden="true" />
-          <span>Rejani tekshirish (Teach-Back)</span>
+          <span>{t('Rejani tekshirish (Teach-Back)')}</span>
         </h2>
         {persistedBadge && (
           <Badge variant="ok" className="tabular-nums">
-            Saqlangan: {persistedBadge}
+            {t(`Saqlangan: ${persistedBadge}`)}
           </Badge>
         )}
       </div>
@@ -156,8 +158,8 @@ export function PatientTeachBack({
       <details className={styles.disclosure}>
         <summary>
           {correctCount === questions.length
-            ? 'Reja tushunildi (3/3) ✓'
-            : `Qisqa 3 ta savol bilan rejani tekshiring (${correctCount}/3)`}
+            ? t('Reja tushunildi (3/3) ✓')
+            : t(`Qisqa 3 ta savol bilan rejani tekshiring (${correctCount}/3)`)}
         </summary>
         <div className={styles.fields}>
           {initialStatus?.hasPlan && (
@@ -174,7 +176,7 @@ export function PatientTeachBack({
                 ) : (
                   <Sparkles data-icon="inline-start" aria-hidden="true" />
                 )}
-                <span>Soddaroq tilda (AI)</span>
+                <span>{t('Soddaroq tilda (AI)')}</span>
               </Button>
             </div>
           )}
@@ -184,7 +186,7 @@ export function PatientTeachBack({
             const chosenOpt = question.options.find((opt) => opt.id === chosen);
             return (
               <fieldset key={question.id} className={styles.record}>
-                <legend className={styles.recordTitle}>{question.prompt}</legend>
+                <legend className={styles.recordTitle}>{t(question.prompt)}</legend>
                 <div className="template-chips mt-2">
                   {question.options.map((option) => (
                     <button
@@ -194,13 +196,13 @@ export function PatientTeachBack({
                       aria-pressed={chosen === option.id}
                       onClick={() => chooseAnswer(question.id, option.id)}
                     >
-                      {option.label}
+                      {t(option.label)}
                     </button>
                   ))}
                 </div>
                 {chosenOpt && (
                   <p role="status" className="mt-2 text-sm font-medium">
-                    {chosenOpt.correct ? 'To‘g‘ri!' : 'Rejaga ko‘ra boshqa javob to‘g‘ri. Qayta urinib ko‘ring.'}
+                    {chosenOpt.correct ? t('To‘g‘ri!') : t('Rejaga ko‘ra boshqa javob to‘g‘ri. Qayta urinib ko‘ring.')}
                   </p>
                 )}
               </fieldset>
@@ -210,7 +212,7 @@ export function PatientTeachBack({
           {correctCount === questions.length && (
             <p className="status-pill status-ok inline-flex items-center gap-1.5" role="status">
               <CheckCircle2 className="size-4" aria-hidden="true" />
-              <span>Reja tushunildi (3/3)</span>
+              <span>{t('Reja tushunildi (3/3)')}</span>
             </p>
           )}
         </div>

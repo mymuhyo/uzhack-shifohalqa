@@ -6,14 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useClinicalClient, useHydrated } from '@/lib/clinical-client-fetch';
 import styles from './caregiver-sharing.module.css';
+import { useT } from '@/components/language';
+import { dateTimeFormat } from '@/lib/format';
 
 type Sharing = { path: string | null; expiresAt: string | null };
-
-const expiryFormat = new Intl.DateTimeFormat('uz-Latn-UZ', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Tashkent',
-});
 
 export function CaregiverSharingControls({
   initialExpiresAt,
@@ -22,6 +18,7 @@ export function CaregiverSharingControls({
   initialExpiresAt: string | null;
   isDemo?: boolean;
 }) {
+  const t = useT();
   const client = useClinicalClient();
   const hydrated = useHydrated();
   const endpoint = client.bearerToken ? '/api/clinical/caregiver' : (isDemo ? '/api/demo/caregiver' : '/api/clinical/caregiver');
@@ -49,10 +46,10 @@ export function CaregiverSharingControls({
         path: result.path ? new URL(result.path, window.location.origin).href : null,
       });
       client.hapticNotify('success');
-      setFeedback(result.path ? 'Havola yaratildi.' : 'Ulashish o‘chirildi.');
+      setFeedback(result.path ? t('Havola yaratildi.') : t('Ulashish o‘chirildi.'));
     } catch {
       client.hapticNotify('error');
-      setFeedback('Amal bajarilmadi. Sahifani yangilab, yana urinib ko‘ring.');
+      setFeedback(t('Amal bajarilmadi. Sahifani yangilab, yana urinib ko‘ring.'));
     } finally {
       setPending(false);
     }
@@ -62,11 +59,11 @@ export function CaregiverSharingControls({
     if (!sharing.path) return;
     try {
       await navigator.clipboard.writeText(sharing.path);
-      setFeedback('Havola nusxalandi.');
+      setFeedback(t('Havola nusxalandi.'));
     } catch {
       linkField.current?.focus();
       linkField.current?.select();
-      setFeedback('Havolani ajratilgan maydondan nusxalang.');
+      setFeedback(t('Havolani ajratilgan maydondan nusxalang.'));
     }
   }
 
@@ -74,44 +71,44 @@ export function CaregiverSharingControls({
     <div className={styles.controls}>
       {sharing.expiresAt ? (
         <p>
-          Ulashish yoqilgan. Havola{' '}
-          <time dateTime={sharing.expiresAt}>{expiryFormat.format(new Date(sharing.expiresAt))}</time> gacha amal qiladi · Toshkent.
+          {t('Ulashish yoqilgan. Havola')}{' '}
+          <time dateTime={sharing.expiresAt}>{dateTimeFormat.format(new Date(sharing.expiresAt))}</time>{' '}{t('gacha amal qiladi · Toshkent.')}
         </p>
       ) : (
-        <p>Ulashish o‘chiq. Yangi havola 24 soat ishlaydi.</p>
+        <p>{t('Ulashish o‘chiq. Yangi havola 24 soat ishlaydi.')}</p>
       )}
       {sharing.path && (
         <div className={styles.link}>
           <label htmlFor="caregiver-share-link" className="flex items-center gap-1.5 text-sm font-semibold">
             <Link2 className="size-4 text-primary" aria-hidden="true" />
-            <span>Yaqiningizga beriladigan havola</span>
+            <span>{t('Yaqiningizga beriladigan havola')}</span>
           </label>
           <Input id="caregiver-share-link" ref={linkField} value={sharing.path} readOnly spellCheck={false} />
           <Button type="button" variant="outline" size="sm" onClick={() => void copyLink()}>
             <Copy data-icon="inline-start" aria-hidden="true" />
-            <span>Havolani nusxalash</span>
+            <span>{t('Havolani nusxalash')}</span>
           </Button>
         </div>
       )}
       <div className={styles.actions}>
         <button type="button" className="text-action" disabled={!hydrated || pending} onClick={() => void changeSharing('enable')}>
           <Share2 className="size-4" aria-hidden="true" />
-          <span>{sharing.expiresAt ? 'Havolani yangilash' : 'Ulashishni yoqish'}</span>
+          <span>{sharing.expiresAt ? t('Havolani yangilash') : t('Ulashishni yoqish')}</span>
         </button>
         {sharing.expiresAt && (
           <button type="button" className="text-action" disabled={!hydrated || pending} onClick={() => void changeSharing('disable')}>
             <ShieldOff className="size-4" aria-hidden="true" />
-            <span>Ulashishni o‘chirish</span>
+            <span>{t('Ulashishni o‘chirish')}</span>
           </button>
         )}
       </div>
       {sharing.expiresAt && (
         <p>
-          Havolani yangilash oldingi havolani bekor qiladi. Demodan chiqsangiz ham faol havola muddatigacha ishlaydi. Ulashishni tugatish uchun chiqishdan oldin «Ulashishni o‘chirish»ni bosing.
+          {t('Havolani yangilash oldingi havolani bekor qiladi. Demodan chiqsangiz ham faol havola muddatigacha ishlaydi. Ulashishni tugatish uchun chiqishdan oldin «Ulashishni o‘chirish»ni bosing.')}
         </p>
       )}
       <p role="status" className={styles.feedback}>
-        {feedback}
+        {t(feedback)}
       </p>
     </div>
   );

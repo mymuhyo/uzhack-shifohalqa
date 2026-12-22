@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import type { StrengthUnit } from '@/lib/clinical-types';
+import { useT } from '@/components/language';
 
 type MedDraft = {
   name: string;
@@ -40,6 +41,7 @@ export function DoctorPlanForm({
   patientId: string | null;
   isDemo: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [meds, setMeds] = useState<MedDraft[]>([
     { name: 'Namuna dori', strength: '5', strengthUnit: 'mg', times: ['08:00'] },
@@ -128,14 +130,14 @@ export function DoctorPlanForm({
       });
 
       if (!response.ok) {
-        setError('Reja qiymatlarini tekshiring (masalan, bosim chegaralari tartibi yoki dori nomi).');
+        setError(t('Reja qiymatlarini tekshiring (masalan, bosim chegaralari tartibi yoki dori nomi).'));
         return;
       }
 
-      toast.success('Uy rejasi bemorga biriktirildi.');
+      toast.success(t('Uy rejasi bemorga biriktirildi.'));
       router.refresh();
     } catch {
-      setError('Aloqa uzildi. Qayta urinib ko‘ring.');
+      setError(t('Aloqa uzildi. Qayta urinib ko‘ring.'));
     } finally {
       setPending(false);
     }
@@ -148,11 +150,11 @@ export function DoctorPlanForm({
       <CardHeader>
         <CardTitle className="text-xl font-medium">
           <h2 id="plan-heading" className="text-inherit font-inherit leading-inherit">
-            Uy rejasini biriktirish
+            {t('Uy rejasini biriktirish')}
           </h2>
         </CardTitle>
         <CardDescription id="plan-hint">
-          {patientName} uchun reja (1–3 dori, Toshkent vaqti, yuqori va past bosim chegaralari).
+          {t(`${patientName} uchun reja (1–3 dori, Toshkent vaqti, yuqori va past bosim chegaralari).`)}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -182,7 +184,7 @@ export function DoctorPlanForm({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground">
-                      {idx + 1}-dori jadvali
+                      {t(`${idx + 1}-dori jadvali`)}
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
@@ -191,7 +193,7 @@ export function DoctorPlanForm({
                         size="xs"
                         onClick={() => toggleSecondTime(idx)}
                       >
-                        {med.times.length > 1 ? '1 ta vaqtga tushirish' : '+ 2-qabul vaqti'}
+                        {med.times.length > 1 ? t('1 ta vaqtga tushirish') : t('+ 2-qabul vaqti')}
                       </Button>
                       {!isPrimary && (
                         <Button
@@ -199,7 +201,7 @@ export function DoctorPlanForm({
                           variant="ghost"
                           size="xs"
                           onClick={() => removeMedication(idx)}
-                          aria-label={`${idx + 1}-dorini olib tashlash`}
+                          aria-label={t(`${idx + 1}-dorini olib tashlash`)}
                         >
                           <Trash2 className="size-3.5" aria-hidden="true" />
                         </Button>
@@ -210,7 +212,7 @@ export function DoctorPlanForm({
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5 sm:col-span-2">
                       <label htmlFor={isPrimary ? 'medication-name' : `medication-name-${idx}`} className="text-sm font-semibold">
-                        {isPrimary ? 'Dori nomi' : `${idx + 1}-dori nomi`}
+                        {isPrimary ? t('Dori nomi') : t(`${idx + 1}-dori nomi`)}
                       </label>
                       <Input
                         id={isPrimary ? 'medication-name' : `medication-name-${idx}`}
@@ -219,14 +221,14 @@ export function DoctorPlanForm({
                         onChange={(e) => updateMed(idx, { name: e.currentTarget.value })}
                         maxLength={80}
                         pattern={String.raw`.*\p{L}.*`}
-                        title="Dori nomida kamida bitta harf bo‘lsin."
+                        title={t('Dori nomida kamida bitta harf bo‘lsin.')}
                         required
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor={isPrimary ? 'medication-strength' : `medication-strength-${idx}`} className="text-sm font-semibold">
-                        {isPrimary ? 'Qutida yozilgan kuch (mg)' : 'Qutida yozilgan kuch'}
+                        {isPrimary ? t('Qutida yozilgan kuch (mg)') : t('Qutida yozilgan kuch')}
                       </label>
                       <div className="flex gap-2">
                         <Input
@@ -241,7 +243,7 @@ export function DoctorPlanForm({
                           required
                         />
                         <NativeSelect
-                          aria-label={`${idx + 1}-dori birligi`}
+                          aria-label={t(`${idx + 1}-dori birligi`)}
                           name={isPrimary && !useMultiMedJson ? 'medicationStrengthUnit' : undefined}
                           value={med.strengthUnit}
                           onChange={(e) => updateMed(idx, { strengthUnit: e.currentTarget.value as StrengthUnit })}
@@ -249,7 +251,7 @@ export function DoctorPlanForm({
                         >
                           {UNIT_OPTIONS.map((unit) => (
                             <option key={unit.value} value={unit.value}>
-                              {unit.label}
+                              {t(unit.label)}
                             </option>
                           ))}
                         </NativeSelect>
@@ -258,7 +260,7 @@ export function DoctorPlanForm({
 
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor={isPrimary ? 'medication-time' : `medication-time-${idx}`} className="text-sm font-semibold">
-                        {isPrimary ? 'Dori vaqti' : '1-vaqt'}
+                        {isPrimary ? t('Dori vaqti') : '1-vaqt'}
                       </label>
                       <Input
                         id={isPrimary ? 'medication-time' : `medication-time-${idx}`}
@@ -277,7 +279,7 @@ export function DoctorPlanForm({
                     {med.times.length > 1 && (
                       <div className="flex flex-col gap-1.5">
                         <label htmlFor={`medication-time2-${idx}`} className="text-sm font-semibold">
-                          2-dori vaqti (Toshkent)
+                          {t('2-dori vaqti (Toshkent)')}
                         </label>
                         <Input
                           id={`medication-time2-${idx}`}
@@ -300,7 +302,7 @@ export function DoctorPlanForm({
             {meds.length < 3 && (
               <Button type="button" variant="outline" size="sm" className="self-start" onClick={addMedication}>
                 <Plus data-icon="inline-start" aria-hidden="true" />
-                <span>Yana dori qo‘shish ({meds.length}/3)</span>
+                <span>{t(`Yana dori qo‘shish (${meds.length}/3)`)}</span>
               </Button>
             )}
           </div>
@@ -308,7 +310,7 @@ export function DoctorPlanForm({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="vitals-time" className="text-sm font-semibold">
-                Bosim o‘lchash vaqti
+                {t('Bosim o‘lchash vaqti')}
               </label>
               <Input
                 id="vitals-time"
@@ -321,7 +323,7 @@ export function DoctorPlanForm({
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="daily-step-goal" className="text-sm font-semibold">
-                Kunlik qadam maqsadi
+                {t('Kunlik qadam maqsadi')}
               </label>
               <Input
                 id="daily-step-goal"
@@ -337,12 +339,12 @@ export function DoctorPlanForm({
           </div>
 
           <fieldset className="flex flex-col gap-3 rounded-[7.2px] border border-border bg-background/50 p-3.5">
-            <legend className="px-1 text-sm font-semibold">Bosim chegaralari (mmHg)</legend>
+            <legend className="px-1 text-sm font-semibold">{t('Bosim chegaralari (mmHg)')}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {pressureFields.map(({ name, label }) => (
                 <div className="flex flex-col gap-1.5" key={name}>
                   <label htmlFor={name} className="text-sm font-semibold">
-                    {label}
+                    {t(label)}
                   </label>
                   <Input
                     id={name}
@@ -358,7 +360,7 @@ export function DoctorPlanForm({
               ))}
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="minSystolic" className="text-sm font-semibold">
-                  Sistolik past chegara (ixtiyoriy)
+                  {t('Sistolik past chegara (ixtiyoriy)')}
                 </label>
                 <Input
                   id="minSystolic"
@@ -366,14 +368,14 @@ export function DoctorPlanForm({
                   type="number"
                   min={50}
                   max={200}
-                  placeholder="Masalan: 90"
+                  placeholder={t('Masalan: 90')}
                   value={bpValues.minSystolic}
                   onChange={(e) => setBpValues((prev) => ({ ...prev, minSystolic: e.currentTarget.value }))}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="minDiastolic" className="text-sm font-semibold">
-                  Diastolik past chegara (ixtiyoriy)
+                  {t('Diastolik past chegara (ixtiyoriy)')}
                 </label>
                 <Input
                   id="minDiastolic"
@@ -381,7 +383,7 @@ export function DoctorPlanForm({
                   type="number"
                   min={30}
                   max={130}
-                  placeholder="Masalan: 60"
+                  placeholder={t('Masalan: 60')}
                   value={bpValues.minDiastolic}
                   onChange={(e) => setBpValues((prev) => ({ ...prev, minDiastolic: e.currentTarget.value }))}
                 />
@@ -398,18 +400,18 @@ export function DoctorPlanForm({
               onChange={(e) => setSupplyFollowUp(e.currentTarget.checked)}
               className="size-5 accent-[var(--action)]"
             />
-            <span>«Dori tugadi» xabarini tekshiruv navbatiga chiqarish</span>
+            <span>{t('«Dori tugadi» xabarini tekshiruv navbatiga chiqarish')}</span>
           </label>
 
           {error && (
             <p role="alert" className="rounded-lg border border-[var(--urgent)]/40 bg-[var(--urgent-bg)] px-3 py-2 text-sm font-semibold text-[var(--urgent)]">
-              {error}
+              {t(error)}
             </p>
           )}
 
           <Button type="submit" size="lg" disabled={pending || (!isDemo && !patientId) || !firstMed.name.trim()}>
             {pending && <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" />}
-            <span>Rejani biriktirish</span>
+            <span>{t('Rejani biriktirish')}</span>
           </Button>
         </form>
       </CardContent>

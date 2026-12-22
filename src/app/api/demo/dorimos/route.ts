@@ -4,6 +4,7 @@ import { getDemoSession, isSameOriginDemoPost } from '@/lib/demo-session';
 import type { dorimosResponse } from '@/lib/dorimos-contract';
 import { handleDorimosRequest } from '@/lib/dorimos-server';
 import { ensureDemoWorkspace } from '@/lib/seed';
+import { logServerError } from '@/lib/log-error';
 
 function result(data: z.infer<typeof dorimosResponse>, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -26,7 +27,8 @@ export async function POST(request: NextRequest) {
     };
     const outcome = await handleDorimosRequest(actor, request);
     return result(outcome.data, outcome.status);
-  } catch {
+  } catch (error) {
+    logServerError('demo.dorimos.POST', error);
     return result({ status: 'manual' }, 503);
   }
 }

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { resolveClinicalRequestActor } from '../../../../../../lib/auth';
 import { getExerciseVideoPlayback } from '../../../../../../lib/exercise-video-store';
+import { logServerError } from '../../../../../../lib/log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 
@@ -34,7 +35,8 @@ export async function GET(
     }
 
     return NextResponse.json(outcome.data, { status: 200, headers: noStore });
-  } catch {
+  } catch (error) {
+    logServerError('clinical.exercise.[attemptId].video.GET', error);
     return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: noStore });
   }
 }

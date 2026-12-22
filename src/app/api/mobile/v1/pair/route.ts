@@ -1,4 +1,5 @@
 import { androidPairingForm, isAndroidDemoEnabled, mobileJson, readMobileBody, redeemAndroidPairing } from '@/lib/mobile-demo';
+import { logServerError } from '@/lib/log-error';
 
 export async function POST(request: Request) {
   if (!isAndroidDemoEnabled()) return mobileJson({ error: 'not_found' }, 404);
@@ -9,7 +10,8 @@ export async function POST(request: Request) {
   try {
     const session = await redeemAndroidPairing(input.data.code);
     return session ? mobileJson(session) : mobileJson({ error: 'invalid_code' }, 401);
-  } catch {
+  } catch (error) {
+    logServerError('mobile.pair.POST', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }

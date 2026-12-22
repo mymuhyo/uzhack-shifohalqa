@@ -4,6 +4,7 @@ import { getDemoSession, isSameOriginDemoPost } from './demo-session';
 import { readRequestText } from './request-body';
 import { ensureDemoWorkspace } from './seed';
 import type { ClinicalActor, MutationResult } from './clinical-types';
+import { logServerError } from './log-error';
 
 const formSizeLimit = 16 * 1024;
 
@@ -50,7 +51,8 @@ export function createClinicalPost<T>(
         isDemo: true,
       }, parsed.data);
       return returnToRole(result === 'saved' ? undefined : result);
-    } catch {
+    } catch (error) {
+      logServerError('clinical-post.createClinicalPost', error);
       return returnToRole('unavailable');
     }
   };

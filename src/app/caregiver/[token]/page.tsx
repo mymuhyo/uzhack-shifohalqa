@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { readCaregiverSummary } from '@/lib/caregiver-store';
+import { loggedFallback } from '@/lib/log-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ const statusCopy = {
 
 export default async function CaregiverPage({ params }: PageProps<'/caregiver/[token]'>) {
   const { token } = await params;
-  const summary = await readCaregiverSummary(token).catch(() => null);
+  const summary = await readCaregiverSummary(token).catch(loggedFallback('caregiver.[token].readCaregiverSummary', null));
   const status = summary ? statusCopy[summary.statusSignal] : null;
   const ackKind = summary?.statusSignal === 'supply_help' ? 'supply_on_the_way' : 'checked_in';
 

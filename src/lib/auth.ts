@@ -17,6 +17,7 @@ import { createSupabaseAdminClient } from './supabase/admin';
 import type { Database } from './supabase/database.types';
 import { createSupabaseServerClient } from './supabase/server';
 import { resolveTelegramBearerActor } from './telegram-auth';
+import { logServerError } from './log-error';
 
 const appRoleSchema = z.enum(['doctor', 'patient', 'caregiver', 'individual']);
 const demoBearerPattern = /^[a-f0-9]{64}$/;
@@ -595,7 +596,8 @@ export async function resolveMobilePatientActor(request: Request): Promise<Resol
       return { ok: false, status: 401, error: 'unauthorized' };
     }
     authUserId = data.user.id;
-  } catch {
+  } catch (error) {
+    logServerError('auth.resolveMobilePatientActor', error);
     return { ok: false, status: 503, error: 'unavailable' };
   }
 

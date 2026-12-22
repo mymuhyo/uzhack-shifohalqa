@@ -2,6 +2,7 @@ import { getActivityDashboard, saveStepCount } from '../../../../../lib/activity
 import { defaultDailyStepGoal, mobileStepsInputSchema } from '../../../../../lib/adherence';
 import { resolveMobilePatientActor } from '../../../../../lib/auth';
 import { mobileJson, readMobileBody } from '../../../../../lib/mobile-demo';
+import { loggedFallback, logServerError } from '../../../../../lib/log-error';
 
 export async function POST(request: Request) {
   try {
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     const status = await saveStepCount(auth.actor, parsed.data);
     if (status === 'not_found') return mobileJson({ error: 'not_found' }, 404);
 
-    const dashboard = await getActivityDashboard(auth.actor).catch(() => null);
+    const dashboard = await getActivityDashboard(auth.actor).catch(loggedFallback('mobile.steps.getActivityDashboard', null));
     const goal = dashboard?.dailyStepGoal ?? defaultDailyStepGoal;
     return mobileJson({
       status,
@@ -27,7 +28,8 @@ export async function POST(request: Request) {
       achieved: parsed.data.count >= goal,
       source: parsed.data.source,
     });
-  } catch {
+  } catch (error) {
+    logServerError('mobile.steps.POST', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }

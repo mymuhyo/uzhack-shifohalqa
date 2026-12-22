@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from './database.types';
+import { logServerError } from '../log-error';
 
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
@@ -58,7 +59,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   try {
     await supabase.auth.getClaims();
-  } catch {
+  } catch (error) {
+    logServerError('middleware.updateSession', error);
     // Allow public and demo routes to proceed when Supabase Auth is unreachable.
   }
 

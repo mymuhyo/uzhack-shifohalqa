@@ -10,6 +10,7 @@ import {
   StepTrendList,
 } from './patient-adherence-view';
 import styles from './patient-adherence.module.css';
+import { loggedFallback } from '@/lib/log-error';
 
 const numberFormat = new Intl.NumberFormat('uz-Latn-UZ');
 const timestampFormat = new Intl.DateTimeFormat('uz-Latn-UZ', {
@@ -19,7 +20,7 @@ const timestampFormat = new Intl.DateTimeFormat('uz-Latn-UZ', {
 });
 
 export async function PatientAdherence({ actor }: { actor: ClinicalActor }) {
-  const dashboard = await getActivityDashboard(actor).catch(() => null);
+  const dashboard = await getActivityDashboard(actor).catch(loggedFallback('patient-adherence.getActivityDashboard', null));
   if (!dashboard) return <p className="notice" role="alert">Reja ijrosi va qadamlarni yuklab bo‘lmadi. Sahifani yangilang.</p>;
   const { adherence, steps } = dashboard;
   const stepGoal = dashboard.dailyStepGoal ?? defaultDailyStepGoal;
@@ -47,7 +48,7 @@ export async function DoctorAdherence({
 }) {
   const dashboard = initialDashboard !== undefined
     ? initialDashboard
-    : await getActivityDashboard(actor).catch(() => null);
+    : await getActivityDashboard(actor).catch(loggedFallback('patient-adherence.getActivityDashboard', null));
   if (!dashboard) return <p className="notice" role="alert">Haftalik hisobni yuklab bo‘lmadi.</p>;
 
   const stepGoal = dashboard.dailyStepGoal ?? defaultDailyStepGoal;

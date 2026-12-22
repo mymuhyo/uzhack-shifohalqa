@@ -439,9 +439,12 @@ describe('src/lib/supabase/middleware.ts and src/proxy.ts', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://proj.supabase.co');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key-123');
     mocks.serverGetClaims.mockRejectedValue(new Error('network unreachable'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const response = await updateSession(new NextRequest('https://app.example.test/patient'));
     expect(response.status).toBe(200);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('middleware.updateSession'));
+    log.mockRestore();
   });
 
   it('proxy short-circuits /caregiver and /caregiver/:path* with 405 on POST and NextResponse.next on GET/HEAD without invoking Supabase', async () => {

@@ -7,6 +7,7 @@ import type {
   SupervisedAiProvider,
   SupervisedAiTarget,
 } from './provider-config';
+import { logServerError } from '../log-error';
 
 const chatReply = z.object({
   model: z.string().min(1).optional(),
@@ -294,7 +295,8 @@ export async function requestFallbackCompletion<T>(
         data: output.parse(JSON.parse(content)),
         usedFrames: Boolean(frames),
       };
-    } catch {
+    } catch (error) {
+      logServerError('completion-fallback.requestFallbackCompletion', error);
       // The next configured provider gets its own attempt within the overall deadline.
     }
   }

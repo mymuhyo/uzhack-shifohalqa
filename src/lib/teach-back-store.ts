@@ -4,6 +4,7 @@ import { requestSupervisedCompletion, type SupervisedCompletionResult } from './
 import { configuredSupervisedAiTargets, type SupervisedAiTarget } from './ai/provider-config';
 import { isPatientSideRole, type ClinicalActor } from './clinical-types';
 import { getDatabase, type SqlAdapter } from './db';
+import { logServerError } from './log-error';
 
 const simplifyDeadlineMs = 8_000;
 
@@ -308,7 +309,8 @@ export async function simplifyTeachBackQuestionsWithAi(
       updated.push({ ...q, promptUz: candidate });
     }
     return { questions: updated, sourceMode: 'ai' };
-  } catch {
+  } catch (error) {
+    logServerError('teach-back-store.simplifyTeachBackQuestionsWithAi', error);
     return { questions: [...questions], sourceMode: 'deterministic_fallback' };
   }
 }

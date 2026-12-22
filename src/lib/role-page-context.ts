@@ -5,6 +5,8 @@ import { isPatientSideRole, type ClinicalActor } from './clinical-types';
 import { getDatabase } from './db';
 import { isSilentPatient } from './rules/evaluate-rules';
 import { ensureDemoWorkspace } from './seed';
+import { parseSilentDays, silentDaysQuery } from './silence';
+import { loggedFallback } from './log-error';
 
 export type AssignedPatientSummary = {
   id: string;
@@ -49,7 +51,7 @@ export async function resolveRolePageContext(
   if (expectedRole === 'patient' && !isPatientSideRole(session.role)) return null;
 
   if (session.kind === 'demo') {
-    const workspace = await ensureDemoWorkspace(session.workspaceId).catch(() => null);
+    const workspace = await ensureDemoWorkspace(session.workspaceId).catch(loggedFallback('role-page-context.ensureDemoWorkspace', null));
     if (!workspace) {
       return {
         session,

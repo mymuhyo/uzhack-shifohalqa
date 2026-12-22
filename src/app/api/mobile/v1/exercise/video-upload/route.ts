@@ -5,6 +5,7 @@ import {
   videoUploadActionBodySchema,
 } from '../../../../../../lib/exercise-video-store';
 import { mobileJson, readMobileBody } from '../../../../../../lib/mobile-demo';
+import { logServerError } from '../../../../../../lib/log-error';
 
 export async function POST(request: Request) {
   try {
@@ -46,7 +47,8 @@ export async function POST(request: Request) {
     }
 
     return mobileJson(outcome.data, 200);
-  } catch {
+  } catch (error) {
+    logServerError('mobile.exercise.video-upload.POST', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }

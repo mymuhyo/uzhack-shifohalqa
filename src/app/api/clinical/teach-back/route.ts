@@ -8,6 +8,7 @@ import {
   submitTeachBackAttempt,
   teachBackSubmissionSchema,
 } from '../../../../lib/teach-back-store';
+import { logServerError } from '../../../../lib/log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 
@@ -45,7 +46,8 @@ export async function GET(request: NextRequest) {
     );
     if (!status) return errorJson('unavailable', 503);
     return json(status, 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.teach-back.GET', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -73,7 +75,8 @@ export async function POST(request: NextRequest) {
       attempt: result.attempt,
       feedback: result.feedback,
     }, 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.teach-back.POST', error);
     return errorJson('unavailable', 503);
   }
 }

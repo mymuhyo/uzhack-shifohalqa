@@ -4,6 +4,7 @@ import { getClinicalView } from '../../../../../lib/clinical-store';
 import type { EvidenceView } from '../../../../../lib/clinical-types';
 import { taskReadings } from '../../../../../lib/clinical-triage';
 import { mobileJson, mobileToday } from '../../../../../lib/mobile-demo';
+import { loggedFallback, logServerError } from '../../../../../lib/log-error';
 
 function vitalsRecord(entry: EvidenceView | null) {
   if (!entry || entry.payload.kind !== 'vitals') return null;
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     if (!auth.ok) return mobileJson({ error: auth.error }, auth.status);
     const [view, activity] = await Promise.all([
       getClinicalView(auth.actor),
-      getActivityDashboard(auth.actor).catch(() => null),
+      getActivityDashboard(auth.actor).catch(loggedFallback('mobile.today.getActivityDashboard', null)),
     ]);
     const base = mobileToday(auth.patientName, view, undefined, activity);
     const taskById = new Map(view.tasks.map((task) => [task.id, task]));
@@ -115,7 +116,8 @@ export async function GET(request: Request) {
         trend: activity?.stepTrend ?? [],
       },
     });
-  } catch {
+  } catch (error) {
+    logServerError('mobile.today.GET', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }

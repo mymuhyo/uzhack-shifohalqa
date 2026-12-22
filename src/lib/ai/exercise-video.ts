@@ -4,6 +4,7 @@ import { type ExerciseAnalysis, type ExerciseProvider, videoObservation } from '
 import { OpenRouterHttpError, requestOpenRouterCompletion } from './openrouter';
 import { configuredAiCompletion, openCodeVideoModel, requestOpenCodeCompletion, type AiCompletion } from './opencode';
 import { requestFallbackCompletion } from './completion-fallback';
+import { logServerError } from '../log-error';
 
 const observationPrompt = 'Observe this short public motion demonstration. Count complete standing → seated → standing cycles only. For each complete cycle report one approximate seated timestamp in seconds from the start of the clip, in increasing order. Ignore incomplete cycles. Classify the side view as side_visible when hip, knee and ankle are broadly visible, partly_visible when any joint is obscured, or unclear with an empty array if tracking is unreliable. Report only these observations. Do not infer joint angles, diagnose, or advise the performer.';
 const framePrompt = 'This contact sheet contains 9 consecutive frames shown in row-major order from left to right and top to bottom, at seconds 0 through 8. The final 0.8 seconds are unsampled. Use only what is visible. Several seated frames with no standing frame between them represent one seated phase.';
@@ -92,7 +93,8 @@ async function observePublicSample(completion: AiCompletion): Promise<ExerciseAn
       if (!(error instanceof OpenRouterHttpError) || error.status !== 402 || signal.aborted) throw error;
     }
     return await observe(key, frameModel, 'frames', signal);
-  } catch {
+  } catch (error) {
+    logServerError('exercise-video.observePublicSample', error);
     return { status: 'unavailable' };
   }
 }

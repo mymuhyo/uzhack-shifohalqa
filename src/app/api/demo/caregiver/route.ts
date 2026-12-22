@@ -4,6 +4,7 @@ import { changeCaregiverSharing } from '@/lib/caregiver-store';
 import { getDemoSession, isSameOriginDemoPost } from '@/lib/demo-session';
 import { readRequestJson } from '@/lib/request-body';
 import { ensureDemoWorkspace } from '@/lib/seed';
+import { logServerError } from '@/lib/log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 const maxBodyBytes = 1024;
@@ -35,7 +36,8 @@ export async function POST(request: NextRequest) {
       isDemo: true,
     }, action);
     return result ? Response.json(result, { headers: noStore }) : reject(404);
-  } catch {
+  } catch (error) {
+    logServerError('demo.caregiver.POST', error);
     return reject(503);
   }
 }

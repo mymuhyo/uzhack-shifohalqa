@@ -5,6 +5,7 @@ import type { AppRole, AuthenticatedSupabaseUser, SessionContext } from '../../.
 import { getDatabase } from '../../../../lib/db';
 import { clearDemoSession } from '../../../../lib/demo-session';
 import { isSameOriginPost, readRequestJson } from '../../../../lib/request-body';
+import { loggedFallback } from '../../../../lib/log-error';
 
 const loginSchema = z.strictObject({
   email: z.email().trim().toLowerCase().max(254),
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
       ORDER BY cm.created_at DESC, cm.id DESC
       LIMIT 1
     `,
-    listPendingMembershipInvites(userId).catch(() => []),
+    listPendingMembershipInvites(userId).catch(loggedFallback('auth.login.listPendingMembershipInvites', [])),
   ]);
 
   const profile = profileRows[0] ? profileRowSchema.safeParse(profileRows[0]) : null;

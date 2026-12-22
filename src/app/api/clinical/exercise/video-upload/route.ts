@@ -6,6 +6,7 @@ import {
   videoUploadActionBodySchema,
 } from '../../../../../lib/exercise-video-store';
 import { readRequestJson } from '../../../../../lib/request-body';
+import { logServerError } from '../../../../../lib/log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 
@@ -56,7 +57,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(outcome.data, { status: 200, headers: noStore });
-  } catch {
+  } catch (error) {
+    logServerError('clinical.exercise.video-upload.POST', error);
     return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: noStore });
   }
 }

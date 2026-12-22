@@ -2,6 +2,7 @@ import { resolveMobilePatientActor } from '../../../../../lib/auth';
 import { evidenceJsonInput, prepareEvidence } from '../../../../../lib/clinical-inputs';
 import { getTaskContext, saveEvidence } from '../../../../../lib/clinical-store';
 import { mobileJson, readMobileBody } from '../../../../../lib/mobile-demo';
+import { logServerError } from '../../../../../lib/log-error';
 
 export async function POST(request: Request) {
   try {
@@ -17,7 +18,8 @@ export async function POST(request: Request) {
     const evidence = task && prepareEvidence(input.data.command, task);
     const result = evidence ? await saveEvidence(auth.actor, evidence) : 'not_found';
     return result === 'not_found' ? mobileJson({ error: 'not_found' }, 404) : mobileJson({ result });
-  } catch {
+  } catch (error) {
+    logServerError('mobile.evidence.POST', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }

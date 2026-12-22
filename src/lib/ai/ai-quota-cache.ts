@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { getDatabase, type SqlAdapter } from '../db';
+import { logServerError } from '../log-error';
 
 const featureKeySchema = z.string().regex(/^[a-z0-9_-]{1,40}$/);
 const promptHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
@@ -110,7 +111,8 @@ export async function reserveAiRequestQuota(
       }
     }
     return { allowed: true };
-  } catch {
+  } catch (error) {
+    logServerError('ai-quota-cache.reserveAiRequestQuota', error);
     return { allowed: false, reason: 'db_unavailable' };
   }
 }
@@ -164,7 +166,8 @@ export async function findCachedClinicalBrief(
     if (!row) return null;
     const parsed = cachedClinicalBriefRowSchema.safeParse(row);
     return parsed.success ? parsed.data : null;
-  } catch {
+  } catch (error) {
+    logServerError('ai-quota-cache.findCachedClinicalBrief', error);
     return null;
   }
 }

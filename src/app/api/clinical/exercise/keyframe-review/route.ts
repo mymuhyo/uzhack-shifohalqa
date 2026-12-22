@@ -3,6 +3,7 @@ import { keyframeReviewInputSchema, reviewExerciseKeyframes } from '../../../../
 import { readVercelOidcTokenFromRequest } from '../../../../../lib/ai/provider-config';
 import { resolveClinicalRequestActor } from '../../../../../lib/auth';
 import { readRequestJson } from '../../../../../lib/request-body';
+import { logServerError } from '../../../../../lib/log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 const MAX_KEYFRAME_REQUEST_BYTES = 4 * 1024 * 1024; // up to 5 bounded base64 keyframes + metadata
@@ -52,7 +53,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(outcome.data, { status: 200, headers: noStore });
-  } catch {
+  } catch (error) {
+    logServerError('clinical.exercise.keyframe-review.POST', error);
     return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: noStore });
   }
 }

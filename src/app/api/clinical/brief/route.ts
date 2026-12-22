@@ -9,6 +9,7 @@ import {
 import { readVercelOidcTokenFromRequest } from '../../../../lib/ai/provider-config';
 import { resolveClinicalRequestActor } from '../../../../lib/auth';
 import { readRequestJson } from '../../../../lib/request-body';
+import { logServerError } from '../../../../lib/log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 
@@ -39,7 +40,8 @@ export async function GET(request: NextRequest) {
 
     const brief = await readLatestClinicalBrief(resolved.actor);
     return json({ role: resolved.actor.role, brief }, 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.brief.GET', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -90,7 +92,8 @@ export async function POST(request: NextRequest) {
     });
     if (!approved.ok) return errorJson(approved.error, approved.status);
     return json({ status: 'approved', brief: approved.brief }, 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.brief.POST', error);
     return errorJson('unavailable', 503);
   }
 }

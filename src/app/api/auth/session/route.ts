@@ -4,6 +4,7 @@ import {
   listPendingMembershipInvites,
   resolveWebSessionContext,
 } from '../../../../lib/auth';
+import { loggedFallback, logServerError } from '../../../../lib/log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await resolveWebSessionContext(request);
     if (session?.kind === 'supabase') {
-      const pendingInvites = await listPendingMembershipInvites(session.userId).catch(() => []);
+      const pendingInvites = await listPendingMembershipInvites(session.userId).catch(loggedFallback('auth.session.listPendingMembershipInvites', []));
       return NextResponse.json(
         {
           session,
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     const authUser = await getAuthenticatedSupabaseUser(request);
     if (authUser) {
-      const pendingInvites = await listPendingMembershipInvites(authUser.userId).catch(() => []);
+      const pendingInvites = await listPendingMembershipInvites(authUser.userId).catch(loggedFallback('auth.session.listPendingMembershipInvites', []));
       return NextResponse.json(
         { session: null, user: authUser, pendingInvites },
         { status: 200, headers: noStore },
@@ -40,7 +41,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ session: null }, { status: 200, headers: noStore });
-  } catch {
+  } catch (error) {
+    logServerError('auth.session.GET', error);
     return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: noStore });
   }
 }

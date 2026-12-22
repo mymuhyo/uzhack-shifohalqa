@@ -5,6 +5,7 @@ import { findActiveMobilePatientMembership, getSupabasePublicEnv } from '../../.
 import { getDatabase } from '../../../../../lib/db';
 import { readMobileBody } from '../../../../../lib/mobile-demo';
 import type { Database } from '../../../../../lib/supabase/database.types';
+import { logServerError } from '../../../../../lib/log-error';
 
 const mobileLoginSchema = z.strictObject({
   email: z.email().trim().toLowerCase().max(254),
@@ -82,7 +83,8 @@ export async function POST(request: Request) {
       },
       200,
     );
-  } catch {
+  } catch (error) {
+    logServerError('mobile.login.POST', error);
     return mobileLoginJson({ error: 'unavailable' }, 503);
   }
 }

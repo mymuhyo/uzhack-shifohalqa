@@ -2,6 +2,7 @@ import { resolveMobilePatientActor } from '../../../../../lib/auth';
 import { mobileExerciseInput } from '../../../../../lib/exercise-inputs';
 import { exerciseDate, readExerciseAttempts, readExercisePlan, saveExercise } from '../../../../../lib/exercise-store';
 import { mobileJson, readMobileBody } from '../../../../../lib/mobile-demo';
+import { logServerError } from '../../../../../lib/log-error';
 
 export async function GET(request: Request) {
   try {
@@ -19,7 +20,8 @@ export async function GET(request: Request) {
         hasVideo, videoDurationSec, videoExpiresAt, videoExpired,
       })),
     });
-  } catch {
+  } catch (error) {
+    logServerError('mobile.exercise.GET', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }
@@ -39,7 +41,8 @@ export async function POST(request: Request) {
       case 'invalid': return mobileJson({ error: 'not_found' }, 404);
       default: return mobileJson({ error: result.status }, 422);
     }
-  } catch {
+  } catch (error) {
+    logServerError('mobile.exercise.POST', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }

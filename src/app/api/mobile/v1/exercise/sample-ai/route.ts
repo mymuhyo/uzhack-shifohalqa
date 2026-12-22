@@ -6,6 +6,7 @@ import { exerciseProvider } from '../../../../../../lib/exercise-analysis';
 import { exerciseExplanationRequest } from '../../../../../../lib/exercise-explanation';
 import { mobileJson } from '../../../../../../lib/mobile-demo';
 import { readRequestJson } from '../../../../../../lib/request-body';
+import { logServerError } from '../../../../../../lib/log-error';
 
 const requestSchema = z.union([
   z.strictObject({ provider: exerciseProvider }),
@@ -33,7 +34,8 @@ export async function POST(request: Request) {
     if (!providers.includes(provider)) return mobileJson({ error: 'not_found' }, 404);
     const observation = await reviewExerciseSample(provider);
     return mobileJson(observation, observation.status === 'observed' ? 200 : 503);
-  } catch {
+  } catch (error) {
+    logServerError('mobile.exercise.sample-ai.POST', error);
     return mobileJson({ error: 'unavailable' }, 503);
   }
 }

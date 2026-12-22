@@ -11,6 +11,7 @@ import {
   verifyTelegramBearerToken,
   verifyTelegramInitData,
 } from '../../../../lib/telegram-auth';
+import { loggedFallback, logServerError } from '../../../../lib/log-error';
 
 const noStoreHeaders = {
   'Cache-Control': 'private, no-store',
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
       const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHeader);
       const existingToken = bearerMatch ? bearerMatch[1]!.trim() : '';
       const existingClaims = existingToken ? verifyTelegramBearerToken(existingToken) : null;
-      const cookieDemo = !existingClaims ? await getDemoSession().catch(() => null) : null;
+      const cookieDemo = !existingClaims ? await getDemoSession().catch(loggedFallback('telegram.auth.getDemoSession', null)) : null;
       const workspaceId =
         existingClaims?.kind === 'demo'
           ? existingClaims.workspaceId
@@ -151,7 +152,8 @@ export async function POST(request: NextRequest) {
       isDemo: Boolean(linked.actor.isDemo),
       detailsEnabled: linked.detailsEnabled,
     });
-  } catch {
+  } catch (error) {
+    logServerError('telegram.auth.POST', error);
     return json({ error: 'unavailable' }, 503);
   }
 }

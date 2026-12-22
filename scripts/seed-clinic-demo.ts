@@ -190,7 +190,7 @@ async function main() {
   const supabaseUrl = requireEnv('NEXT_PUBLIC_SUPABASE_URL');
   const serviceRoleKey = requireEnv('SUPABASE_SERVICE_ROLE_KEY');
   const expectedEnvId = requireEnv('SHIFO_ENV_ID');
-  const password = process.env.SEED_CLINIC_DEMO_PASSWORD?.trim() || 'ShifoDemo2026!';
+  const password = requireEnv('SEED_CLINIC_DEMO_PASSWORD');
 
   const sql = postgres(databaseUrl, {
     prepare: false,

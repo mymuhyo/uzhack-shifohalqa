@@ -15,8 +15,6 @@ const CLINIC_PREVIEW_ACCOUNTS = [
   { label: 'Rustam (Barqaror)', email: 'rustam@demo.shifohalqa.uz', role: 'Bemor' },
 ] as const;
 
-const PREVIEW_PASSWORD = 'ShifoDemo2026!';
-
 const loginErrors: Record<string, string> = {
   invalid_credentials: 'Email yoki parol noto‘g‘ri. Qayta tekshiring.',
   forbidden: 'Bu hisobga klinika ruxsati berilmagan.',
@@ -64,7 +62,6 @@ export function HomeClinicLogin() {
 
   function applyPreviewAccount(accountEmail: string) {
     setEmail(accountEmail);
-    setPassword(PREVIEW_PASSWORD);
     setError('');
   }
 
@@ -102,7 +99,7 @@ export function HomeClinicLogin() {
           <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3" noValidate>
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">
-                Tayyor sintetik klinika hisoblari (1 klik):
+                Sintetik klinika hisoblari (parolni loyiha egasidan so‘rang):
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {CLINIC_PREVIEW_ACCOUNTS.map((account) => (

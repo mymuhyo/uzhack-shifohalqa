@@ -13,6 +13,7 @@ import { requestOpenRouterCompletion } from './openrouter';
 import { configuredAiCompletion, openCodeTextModel, requestOpenCodeCompletion, type AiCompletion } from './opencode';
 import { requestFallbackCompletion } from './completion-fallback';
 import { readCloudflareBox } from './dorimos-cloudflare';
+import { logServerError } from '../log-error';
 
 export { compareMedicationBox, medicationBoxLabelSchema, medicationBoxReadingSchema } from './medication-box';
 export type { MedicationBoxLabel, MedicationBoxReading } from './medication-box';
@@ -164,7 +165,8 @@ async function extractBoxLabel(
   try {
     const label = extractedLabel.safeParse(JSON.parse(result.content));
     return label.success ? { label: label.data, model: result.model } : null;
-  } catch {
+  } catch (error) {
+    logServerError('dorimos.extractBoxLabel', error);
     return null;
   }
 }
@@ -247,7 +249,8 @@ async function readGeminiBox(
     }
     if (!reading) return { status: 'retake', reason: 'extraction_unreadable', gates };
     return { status: 'needs_confirmation', ...reading, decisionModel, confidence, gates };
-  } catch {
+  } catch (error) {
+    logServerError('dorimos.readGeminiBox', error);
     return { status: 'manual', reason: signal.aborted ? 'timeout' : 'provider_error', gates };
   }
 }

@@ -7,6 +7,7 @@ import { getDatabase } from '../../../../lib/db';
 import { clearDemoSession } from '../../../../lib/demo-session';
 import { isSameOriginPost, readRequestJson } from '../../../../lib/request-body';
 import { createSupabaseAdminClient } from '../../../../lib/supabase/admin';
+import { loggedFallback, logServerError } from '../../../../lib/log-error';
 
 const signupSchema = z.strictObject({
   email: z.email().trim().toLowerCase().max(254),
@@ -148,7 +149,8 @@ export async function POST(request: NextRequest) {
     if (signedIn.error || !signedIn.data.user) {
       throw new Error('signInWithPassword failed after signup');
     }
-  } catch {
+  } catch (error) {
+    logServerError('auth.signup.POST', error);
     if (createdWorkspaceId) {
       await sql`DELETE FROM public.workspaces WHERE id = ${createdWorkspaceId} AND is_demo = false`.catch(() => undefined);
     }
@@ -165,7 +167,7 @@ export async function POST(request: NextRequest) {
     defaultRole: role,
   };
   const pendingInvites = role === 'caregiver'
-    ? await listPendingMembershipInvites(userId).catch(() => [])
+    ? await listPendingMembershipInvites(userId).catch(loggedFallback('auth.signup.listPendingMembershipInvites', []))
     : undefined;
 
   const response = NextResponse.json(

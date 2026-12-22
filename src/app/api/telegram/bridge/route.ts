@@ -18,6 +18,7 @@ import {
   verifyTelegramBotServiceSecret,
 } from '../../../../lib/telegram-auth';
 import { setPatientTelegramDetails } from '../../../../lib/telegram-store';
+import { loggedFallback, logServerError } from '../../../../lib/log-error';
 
 const noStoreHeaders = {
   'Cache-Control': 'private, no-store',
@@ -66,9 +67,9 @@ function buildPatientSnapshot(
 ) {
   return Promise.all([
     getClinicalView(actor),
-    getActivityDashboard(actor).catch(() => null),
-    readLatestClinicalBrief(actor).catch(() => null),
-    readExercisePlan(actor).catch(() => null),
+    getActivityDashboard(actor).catch(loggedFallback('telegram.bridge.getActivityDashboard', null)),
+    readLatestClinicalBrief(actor).catch(loggedFallback('telegram.bridge.readLatestClinicalBrief', null)),
+    readExercisePlan(actor).catch(loggedFallback('telegram.bridge.readExercisePlan', null)),
   ]).then(([view, activity, brief, exercisePlan]) => {
     const today = activity?.localDate ?? tashkentDateFormat.format(new Date());
     const todayTasks = view.tasks.filter((task) => task.date === today);
@@ -272,7 +273,8 @@ export async function GET(request: Request) {
       linked.detailsEnabled,
     );
     return json(patientData, 200);
-  } catch {
+  } catch (error) {
+    logServerError('telegram.bridge.GET', error);
     return json({ error: 'unavailable' }, 503);
   }
 }
@@ -307,7 +309,7 @@ export async function POST(request: Request) {
     if (input.action === 'steps') {
       const status = await saveStepCount(linked.actor, { count: input.count, source: 'self_report' });
       if (status === 'not_found') return json({ error: 'not_found' }, 404);
-      const dashboard = await getActivityDashboard(linked.actor).catch(() => null);
+      const dashboard = await getActivityDashboard(linked.actor).catch(loggedFallback('telegram.bridge.getActivityDashboard', null));
       const goal = dashboard?.dailyStepGoal ?? defaultDailyStepGoal;
       return json({
         status,
@@ -384,7 +386,8 @@ export async function POST(request: Request) {
       zone,
       flagColor: evidence.flag?.color ?? null,
     }, 200);
-  } catch {
+  } catch (error) {
+    logServerError('telegram.bridge.POST', error);
     return json({ error: 'unavailable' }, 503);
   }
 }

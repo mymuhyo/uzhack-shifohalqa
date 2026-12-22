@@ -10,6 +10,7 @@ import {
   disconnectPatientTelegram,
   setPatientTelegramDetails,
 } from '@/lib/telegram-store';
+import { logServerError } from '@/lib/log-error';
 
 const actionSchema = z.union([
   z.strictObject({ action: z.enum(['pair', 'disconnect']) }),
@@ -64,7 +65,8 @@ export async function POST(request: NextRequest) {
     const url = new URL(`/${botUsername}`, 'https://t.me');
     url.searchParams.set('start', code);
     return Response.json({ href: url.href }, { headers: responseHeaders });
-  } catch {
+  } catch (error) {
+    logServerError('demo.telegram.POST', error);
     return reject(503);
   }
 }

@@ -23,6 +23,7 @@ import { DoctorAdherence, PatientAdherence } from './patient-adherence';
 import { PatientClinical } from './patient-clinical';
 import { PatientExerciseCard } from './patient-exercise-card';
 import { DoctorTelegramPanel, PatientTelegramPanel } from './telegram-panel';
+import { loggedFallback } from '@/lib/log-error';
 
 const titles = { doctor: 'Shifokor sahifasi', patient: 'Bemor sahifasi' };
 const feedback = {
@@ -57,11 +58,11 @@ export async function DemoRolePage({
     try {
       const [clinical, plan, attempts, doctorActivity, brief, teachBack] = await Promise.all([
         getClinicalView(actor),
-        readExercisePlan(actor).catch(() => null),
-        readExerciseAttempts(actor).catch(() => []),
-        role === 'doctor' ? getActivityDashboard(actor).catch(() => null) : Promise.resolve(null),
-        readLatestClinicalBrief(actor).catch(() => null),
-        role === 'patient' ? getTeachBackStatus(actor).catch(() => null) : Promise.resolve(null),
+        readExercisePlan(actor).catch(loggedFallback('demo-role-page.readExercisePlan', null)),
+        readExerciseAttempts(actor).catch(loggedFallback('demo-role-page.readExerciseAttempts', [])),
+        role === 'doctor' ? getActivityDashboard(actor).catch(loggedFallback('demo-role-page.getActivityDashboard', null)) : Promise.resolve(null),
+        readLatestClinicalBrief(actor).catch(loggedFallback('demo-role-page.readLatestClinicalBrief', null)),
+        role === 'patient' ? getTeachBackStatus(actor).catch(loggedFallback('demo-role-page.getTeachBackStatus', null)) : Promise.resolve(null),
       ]);
       view = clinical;
       exercisePlan = plan;

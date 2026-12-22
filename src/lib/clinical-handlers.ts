@@ -66,6 +66,7 @@ import {
   setPatientTelegramDetails,
 } from './telegram-store';
 import { getTelegramBotUsername } from './telegram-web';
+import { loggedFallback, logServerError } from './log-error';
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 const telegramHeaders = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' };
@@ -224,15 +225,15 @@ async function loadPatientSnapshotFields(actor: ClinicalActor) {
   const [view, activity, exercisePlan, exerciseAttempts, brief, teachBack, telegram, patientName] =
     await Promise.all([
       getClinicalView(actor),
-      getActivityDashboard(actor).catch(() => null),
-      readExercisePlan(actor).catch(() => null),
-      readExerciseAttempts(actor).catch(() => []),
-      readLatestClinicalBrief(actor).catch(() => null),
-      isPatientSideRole(actor.role) ? getTeachBackStatus(actor).catch(() => null) : Promise.resolve(null),
+      getActivityDashboard(actor).catch(loggedFallback('clinical-handlers.getActivityDashboard', null)),
+      readExercisePlan(actor).catch(loggedFallback('clinical-handlers.readExercisePlan', null)),
+      readExerciseAttempts(actor).catch(loggedFallback('clinical-handlers.readExerciseAttempts', [])),
+      readLatestClinicalBrief(actor).catch(loggedFallback('clinical-handlers.readLatestClinicalBrief', null)),
+      isPatientSideRole(actor.role) ? getTeachBackStatus(actor).catch(loggedFallback('clinical-handlers.getTeachBackStatus', null)) : Promise.resolve(null),
       isPatientSideRole(actor.role)
-        ? getPatientTelegramDetails(actor).catch(() => ({ connected: false, detailsEnabled: false }))
+        ? getPatientTelegramDetails(actor).catch(loggedFallback('clinical-handlers.getPatientTelegramDetails', { connected: false, detailsEnabled: false }))
         : Promise.resolve(null),
-      readPatientDisplayName(actor).catch(() => null),
+      readPatientDisplayName(actor).catch(loggedFallback('clinical-handlers.readPatientDisplayName', null)),
     ]);
   return { view, activity, exercisePlan, exerciseAttempts, brief, teachBack, telegram, patientName };
 }
@@ -374,7 +375,8 @@ export async function handleClinicalViewGet(request: NextRequest) {
       patientId: resolved.actor.patientId,
       ...snapshot,
     });
-  } catch {
+  } catch (error) {
+    logServerError('clinical.ViewGet', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -392,7 +394,8 @@ export async function handleClinicalPlanPost(request: NextRequest) {
 
     const result = await assignPlan(resolved.actor, parsed.data.plan);
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.PlanPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -417,7 +420,8 @@ export async function handleClinicalEvidencePost(request: NextRequest) {
     const evidence = context ? prepareEvidence(parsed.data.command, context) : null;
     const result = evidence ? await saveEvidence(authCheck.actor, evidence) : 'not_found';
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.EvidencePost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -443,7 +447,8 @@ export async function handleClinicalReviewPost(request: NextRequest) {
       note: parsed.data.note,
     });
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.ReviewPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -466,7 +471,8 @@ export async function handleClinicalFollowupPost(request: NextRequest) {
 
     const result = await saveFlagFollowup(authCheck.actor, parsed.data.followup);
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.FollowupPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -490,7 +496,8 @@ export async function handleClinicalFollowupAckPost(request: NextRequest) {
       note: parsed.data.note,
     });
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.FollowupAckPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -516,7 +523,8 @@ export async function handleClinicalSymptomPost(request: NextRequest) {
       note: parsed.data.note,
     });
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.SymptomPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -542,7 +550,8 @@ export async function handleClinicalSymptomReviewPost(request: NextRequest) {
       note: parsed.data.note,
     });
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.SymptomReviewPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -565,7 +574,8 @@ export async function handleClinicalStepsPost(request: NextRequest) {
 
     const result = await saveStepCount(resolved.actor, parsed.data);
     return mutationResponse(result, { count: parsed.data.count });
-  } catch {
+  } catch (error) {
+    logServerError('clinical.StepsPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -581,7 +591,8 @@ export async function handleClinicalDorimosPost(request: NextRequest) {
 
     const outcome = await handleDorimosRequest(resolved.actor, request);
     return json(outcome.data, outcome.status);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.DorimosPost', error);
     return json({ status: 'manual' }, 503);
   }
 }
@@ -605,7 +616,8 @@ export async function handleClinicalExercisePlanPost(request: NextRequest) {
       painColor: parsed.data.painColor,
     });
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.ExercisePlanPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -626,7 +638,8 @@ export async function handleClinicalExercisePost(request: NextRequest) {
     if (saved.status === 'saved') return json(saved, 200);
     if (saved.status === 'duplicate') return json({ status: saved.status }, 409);
     return json({ status: saved.status }, 422);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.ExercisePost', error);
     return json({ status: 'unavailable' }, 503);
   }
 }
@@ -651,7 +664,8 @@ export async function handleClinicalExerciseReviewPost(request: NextRequest) {
       reply: parsed.data.reply,
     });
     return mutationResponse(result);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.ExerciseReviewPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -670,7 +684,8 @@ export async function handleClinicalExerciseCoachPost(request: NextRequest) {
     if (!parsed.ok) return parsed.response;
 
     return json(answerExerciseCoach(parsed.data), 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.ExerciseCoachPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -708,7 +723,8 @@ export async function handleClinicalCaregiverGet(request: NextRequest) {
     if (!resolved.ok) return errorJson(resolved.error, resolved.status);
     const expiresAt = await getCaregiverSharing(resolved.actor);
     return json({ role: resolved.actor.role, expiresAt }, 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.CaregiverGet', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -766,7 +782,8 @@ export async function handleClinicalCaregiverPost(request: NextRequest) {
 
     const result = await changeCaregiverSharing(resolved.actor, parsed.data.action);
     return result ? json(result, 200) : errorJson('not_found', 404);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.CaregiverPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -831,7 +848,8 @@ export async function handleClinicalCaregiverInviteGet(request: NextRequest) {
       ORDER BY cm.created_at DESC, cm.id DESC
     `;
     return json({ invites: z.array(caregiverUserInviteRowSchema).parse(rows) }, 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.CaregiverInviteGet', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -924,7 +942,8 @@ export async function handleClinicalCaregiverInvitePost(request: NextRequest) {
         return json({ membershipId: row.id, status: row.status }, 200);
       }
     }
-  } catch {
+  } catch (error) {
+    logServerError('clinical.CaregiverInvitePost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -955,7 +974,8 @@ export async function handleClinicalPatientsGet(request: NextRequest) {
     const allInvites = await listPendingMembershipInvites(authUser.userId);
     const pendingInvites = allInvites.filter((invite) => invite.role === 'patient');
     return json({ pendingInvites }, 200);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.PatientsGet', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -1085,7 +1105,8 @@ export async function handleClinicalPatientsPost(request: NextRequest) {
         }, 201);
       }
     }
-  } catch {
+  } catch (error) {
+    logServerError('clinical.PatientsPost', error);
     return errorJson('unavailable', 503);
   }
 }
@@ -1106,7 +1127,8 @@ export async function handleClinicalTelegramGet(request: NextRequest) {
 
     const status = await getPatientTelegramDetails(resolved.actor);
     return json(status, 200, telegramHeaders);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.TelegramGet', error);
     return errorJson('unavailable', 503, telegramHeaders);
   }
 }
@@ -1148,7 +1170,8 @@ export async function handleClinicalTelegramPost(request: NextRequest) {
     const url = new URL(`/${botUsername}`, 'https://t.me');
     url.searchParams.set('start', code);
     return json({ href: url.href }, 200, telegramHeaders);
-  } catch {
+  } catch (error) {
+    logServerError('clinical.TelegramPost', error);
     return errorJson('unavailable', 503, telegramHeaders);
   }
 }

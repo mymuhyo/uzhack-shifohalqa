@@ -28,6 +28,7 @@ import {
 } from './clinical-brief-schema';
 import { requestSupervisedCompletion, type SupervisedCompletionResult } from './completion-fallback';
 import { configuredSupervisedAiTargets, type SupervisedAiTarget } from './provider-config';
+import { loggedFallback, logServerError } from '../log-error';
 
 export * from './clinical-brief-schema';
 
@@ -524,7 +525,8 @@ export async function generateClinicalBrief(
             model = aiResult.model;
           }
         }
-      } catch {
+      } catch (error) {
+        logServerError('clinical-brief-ai.generateClinicalBrief', error);
         fallbackReason = 'provider_error';
       }
     }
@@ -693,6 +695,6 @@ export async function readLatestClinicalBrief(
   if (!row) return null;
   const parsed = cachedClinicalBriefRowSchema.safeParse(row);
   if (!parsed.success) return null;
-  const context = await gatherSevenDayClinicalContext(actor, sql).catch(() => null);
+  const context = await gatherSevenDayClinicalContext(actor, sql).catch(loggedFallback('clinical-brief-ai.gatherSevenDayClinicalContext', null));
   return toDoctorBriefView(parsed.data, context?.allowlist);
 }

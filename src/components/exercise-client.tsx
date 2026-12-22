@@ -2,7 +2,6 @@
 
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { exerciseCoachResponseSchema, type ExerciseCoachResponse } from '@/lib/ai/exercise-coach';
 import type { ExerciseProvider } from '@/lib/exercise-analysis';
 import type { ExerciseInput } from '@/lib/exercise-inputs';
 import { elbowSample, exerciseSample } from '@/lib/exercise-sample';
@@ -95,15 +94,6 @@ const errorCodeLabels: Record<ExerciseErrorCode, string> = {
   elbow_drift: 'Tirsak siljishi',
   shoulder_asymmetry: 'Yelka og‘ishi',
   tempo_irregular: 'Notekis marom',
-};
-
-const coachSourceLabels: Record<ExerciseCoachResponse['source'], string> = {
-  openrouter: 'Baidu AI murabbiy',
-  opencode: 'OpenCode Console AI murabbiy',
-  vercel: 'Vercel AI Gateway murabbiyi',
-  opencode_go: 'OpenCode Go murabbiyi',
-  gemini: 'Gemini AI murabbiy',
-  deterministic_coach: 'Biomexanik murabbiy',
 };
 
 function stopTracks(stream?: MediaStream) {
@@ -225,12 +215,6 @@ export function ExerciseClient({
   const [saveStatus, setSaveStatus] = useState<SaveStatus | null>(null);
   const [reviewingSample, setReviewingSample] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(true);
-  const [coachState, setCoachState] = useState<
-    | { status: 'idle' }
-    | { status: 'loading' }
-    | { status: 'error'; message: string }
-    | { status: 'ready'; advice: ExerciseCoachResponse }
-  >({ status: 'idle' });
   const audioRef = useRef<ReturnType<typeof createAudioCoach> | null>(null);
   const audioEnabledRef = useRef(true);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -238,7 +222,6 @@ export function ExerciseClient({
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const activeCapture = useRef<Capture | null>(null);
   const request = useRef<{ controller: AbortController; report: Report } | null>(null);
-  const coachRequest = useRef<AbortController | null>(null);
   const videoAlternative = preview ? 'Namuna yoki video tanlang.' : 'Video tanlang yoki takrorlarni qo‘lda kiriting.';
 
   useEffect(() => {
@@ -251,8 +234,6 @@ export function ExerciseClient({
     activeCapture.current = null;
     request.current?.controller.abort();
     request.current = null;
-    coachRequest.current?.abort();
-    coachRequest.current = null;
     audioRef.current?.stop();
     releaseCapture(capture);
   }, []);
@@ -303,9 +284,6 @@ export function ExerciseClient({
     const tracker = createPoseTracker({ targetAngle, movement, liveCamera: source === 'live_camera' });
     const capture = { source, video: videoRef.current, tracker, controller: new AbortController(), fileSha256: null };
     activeCapture.current = capture;
-    coachRequest.current?.abort();
-    coachRequest.current = null;
-    setCoachState({ status: 'idle' });
     setConfirmed(false);
     setSaveStatus(null);
     setReviewingSample(false);
@@ -567,47 +545,6 @@ export function ExerciseClient({
     }
   }
 
-  async function requestAiCoach() {
-    if (screen.phase !== 'result') return;
-    coachRequest.current?.abort();
-    const controller = new AbortController();
-    coachRequest.current = controller;
-    setCoachState({ status: 'loading' });
-    try {
-      const response = await fetch('/api/demo/exercise-coach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sample && (movement === 'chair_stand' || movement === 'elbow_bend') ? { sample: movement } : {
-          movement,
-          targetAngle,
-          targetReps,
-          maxShallow,
-          validReps: screen.measurement.validReps,
-          shallowReps: screen.measurement.shallowReps,
-          minAngle: screen.measurement.minAngle,
-          avgCycleSeconds: averageCycleDurationSeconds(screen.cycles),
-          interruptedCycles: screen.feedback.interruptedCycles,
-          incompleteCycles: screen.feedback.incompleteCycles,
-          formMetrics: toFormMetrics(screen.biomechanics),
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('Coach unavailable');
-      const parsed = exerciseCoachResponseSchema.safeParse(await response.json());
-      if (!controller.signal.aborted) {
-        setCoachState(parsed.success
-          ? { status: 'ready', advice: parsed.data }
-          : { status: 'error', message: 'AI murabbiy javobini o‘qib bo‘lmadi.' });
-      }
-    } catch {
-      if (!controller.signal.aborted) {
-        setCoachState({ status: 'error', message: 'AI murabbiy xizmati hozircha javob bermadi.' });
-      }
-    } finally {
-      if (coachRequest.current === controller) coachRequest.current = null;
-    }
-  }
-
   function reportPain(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     takeCapture();
@@ -766,25 +703,11 @@ export function ExerciseClient({
               {!sample && diagnostics.needsDoctorReview && (
                 <p>Yuborilgach, ushbu harakat tafsiloti shifokor navbatiga chiqadi.</p>
               )}
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className="switch-chip"
-                  disabled={coachState.status === 'loading'}
-                  onClick={() => void requestAiCoach()}
-                >
-                  {coachState.status === 'loading' ? 'AI murabbiy tahlil qilmoqda…' : sample ? 'AI murabbiydan batafsil maslahat olish' : 'Texnika izohini ko‘rish'}
-                </button>
-              </div>
-              {coachState.status === 'error' && <p role="status">{coachState.message}</p>}
-              {coachState.status === 'ready' && (
-                <div className={styles.analysisResult} role="region" aria-label="AI murabbiy maslahati">
-                  <p><strong>{coachSourceLabels[coachState.advice.source]}</strong> · <code>{coachState.advice.model}</code></p>
-                  <p>{coachState.advice.patientAdviceUz}</p>
-                  <p><strong>Keyingi e’tibor:</strong> {coachState.advice.focusCueUz}</p>
-                  <p className={styles.modelName}>Shifokor uchun xulosa: {coachState.advice.doctorInsightUz}</p>
-                </div>
-              )}
+              <details>
+                <summary>Texnika izohini ko‘rish</summary>
+                <p><strong>Keyingi e’tibor:</strong> {diagnostics.focusCueUz}</p>
+                <p className={styles.modelName}>Shifokor uchun xulosa: {diagnostics.doctorSummaryUz}</p>
+              </details>
             </div>
           )}
           {screen.source === 'live_camera' && screen.feedback.interruptedCycles > 0 && (

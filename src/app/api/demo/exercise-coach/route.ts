@@ -1,6 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { exerciseCoachInputSchema } from '@/lib/ai/exercise-coach';
-import { personalizedExerciseCoach, publicExerciseCoach } from '@/lib/ai/public-exercise-coach';
+import { answerExerciseCoach, exerciseCoachInputSchema } from '@/lib/ai/exercise-coach';
 import { isDemoEnabled, isSameOriginDemoPost } from '@/lib/demo-session';
 import { readRequestJson } from '@/lib/request-body';
 
@@ -12,8 +11,6 @@ export async function POST(request: NextRequest) {
   if (!body.ok) return new Response(null, { status: body.status, headers });
   const input = exerciseCoachInputSchema.safeParse(body.body);
   if (!input.success) return Response.json({ error: 'invalid' }, { status: 400, headers });
-  const advice = 'sample' in input.data
-    ? await publicExerciseCoach(input.data.sample)
-    : await personalizedExerciseCoach(input.data);
+  const advice = answerExerciseCoach(input.data);
   return Response.json(advice, { headers });
 }

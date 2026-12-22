@@ -173,7 +173,7 @@ internal fun ExerciseScreen(mobile: MobileWorkspaceModel?, onBack: () -> Unit) {
                 }
                 aiCoachAdvice = mobile.requestExerciseCoach(payload)
             } catch (_: MobileFailure) {
-                aiCoachError = "AI murabbiy javob bermadi; lokal biomexanika tahlili ko‘rsatildi."
+                aiCoachError = "Murabbiy javob bermadi; lokal biomexanika tahlili ko‘rsatildi."
             } finally {
                 aiCoachLoading = false
             }
@@ -395,16 +395,16 @@ internal fun ExerciseScreen(mobile: MobileWorkspaceModel?, onBack: () -> Unit) {
                             Text("To‘liq ${result.validReps} · Chala ${result.shallowReps}")
                             result.pose?.let { Text(analyzePoseDiagnostics(it).patientCoachingUz) }
                             result.minAngle?.let { Text("${if (movement.direction == PoseDirection.Extend) "Eng katta" else "Eng kichik"} burchak ${it.roundToInt()}°") }
-                            if (aiCoachLoading) PatientNotice("AI murabbiy maslahat tayyorlamoqda…")
+                            if (aiCoachLoading) PatientNotice("Murabbiy maslahat tayyorlamoqda…")
                             aiCoachAdvice?.let { advice ->
-                                Text("AI murabbiy (${advice.source}${if (advice.model.isNotBlank()) " · ${advice.model}" else ""})", color = Green, style = MaterialTheme.typography.labelLarge)
+                                Text("Qoidaviy murabbiy", color = Green, style = MaterialTheme.typography.labelLarge)
                                 Text(advice.text)
                                 Text("Keyingi e’tibor: ${advice.cue}", color = Muted)
                             }
                             aiCoachError?.let { Text(it, color = Muted) }
                             if (mobile != null && !aiCoachLoading) {
                                 TextButton(onClick = { requestCoachForResult(result, plan) }) {
-                                    Text("AI murabbiy maslahatini yangilash")
+                                    Text("Maslahatni yangilash")
                                 }
                             }
                             PrimaryAction("Natijani saqlash", enabled = !ui.saving) {

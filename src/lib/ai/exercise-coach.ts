@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { fallbackAiProvider } from '../ai-provider';
 import {
   analyzeExerciseDiagnostics,
+  exerciseCatalog,
   exerciseErrorCodeSchema,
   formMetricsSchema,
 } from '../pose/diagnostics';
@@ -23,14 +23,8 @@ export const exerciseCoachRequestSchema = z.strictObject({
 
 export type ExerciseCoachRequest = z.infer<typeof exerciseCoachRequestSchema>;
 
-export const aiCoachPayloadSchema = z.object({
-  patientAdviceUz: z.string().trim().min(10).max(600),
-  focusCueUz: z.string().trim().min(5).max(200),
-  doctorInsightUz: z.string().trim().min(10).max(400),
-});
-
 export const exerciseCoachResponseSchema = z.object({
-  source: z.enum(['openrouter', 'opencode', 'deterministic_coach', ...fallbackAiProvider.options]),
+  source: z.literal('deterministic_coach'),
   model: z.string(),
   formScore: z.number().int().min(0).max(100),
   severity: z.enum(['ok', 'yellow', 'red']),
@@ -55,4 +49,14 @@ export function exerciseCoachAdvice(input: ExerciseCoachRequest): ExerciseCoachR
     patientAdviceUz: diagnostics.patientCoachingUz, focusCueUz: diagnostics.focusCueUz,
     doctorInsightUz: diagnostics.doctorSummaryUz,
   };
+}
+
+/** Rule-based advice for the bundled clip or for submitted measurements. No model or network call. */
+export function answerExerciseCoach(input: z.infer<typeof exerciseCoachInputSchema>): ExerciseCoachResponse {
+  if (!('sample' in input)) return exerciseCoachAdvice(input);
+  const reps = input.sample === 'chair_stand' ? 2 : 1;
+  return exerciseCoachAdvice(exerciseCoachRequestSchema.parse({
+    movement: input.sample, targetAngle: exerciseCatalog[input.sample].defaultTargetAngle,
+    targetReps: reps, validReps: reps, shallowReps: 0, minAngle: null,
+  }));
 }

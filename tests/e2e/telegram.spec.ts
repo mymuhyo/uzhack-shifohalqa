@@ -102,8 +102,10 @@ test('Telegram isolates workspaces, retries a throttled red notice and ignores s
     await enterRole(page, 'patient');
     await expect(page.getByRole('region', { name: 'Telegram bildirishnomalari' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Telegram botini ochish' })).toHaveAttribute('href', `https://t.me/${botUsername}`);
-    expect((await manage(page, 'pair')).status()).toBe(403);
-    expect((await manage(page, 'disconnect')).status()).toBe(403);
+    // Patient pairing is separate: cancelling it must leave the doctor's link in place for the notices below.
+    await expect(page.getByRole('region', { name: 'Telegram orqali kirish va holat' }).getByRole('status')).toContainText('Telegram ulanmagan.');
+    expect((await manage(page, 'pair')).status()).toBe(200);
+    expect((await manage(page, 'disconnect')).status()).toBe(204);
 
     const today = await update('/bugun');
     await expect(today).toBeOK();

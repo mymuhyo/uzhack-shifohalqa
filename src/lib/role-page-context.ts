@@ -3,6 +3,7 @@ import { resolveClinicalActor, resolveWebSessionContext } from './auth';
 import type { AppRole, SessionContext } from './auth-types';
 import { isPatientSideRole, type ClinicalActor } from './clinical-types';
 import { getDatabase } from './db';
+import { isSilentPatient } from './rules/evaluate-rules';
 import { ensureDemoWorkspace } from './seed';
 
 export type AssignedPatientSummary = {
@@ -159,7 +160,14 @@ export async function resolveRolePageContext(
       ORDER BY "openUrgent" DESC, "openWarning" DESC, p.name ASC, p.id ASC
     `;
 
-    const assignedPatients = z.array(assignedPatientRowSchema).parse(rows);
+    const silentDays = parseSilentDays(
+      await silentDaysQuery(sql, { workspaceId: session.workspaceId, doctorId: session.actorId }),
+    );
+    const assignedPatients = z.array(assignedPatientRowSchema).parse(rows)
+      .map((patient) => (
+        isSilentPatient(silentDays.get(patient.id)) ? { ...patient, openWarning: patient.openWarning + 1 } : patient
+      ))
+      .sort((a, b) => b.openUrgent - a.openUrgent || b.openWarning - a.openWarning);
     const rawId = typeof requestedPatientId === 'string' ? requestedPatientId.trim() : '';
     const validId = z.uuid().safeParse(rawId).success ? rawId : '';
     const selected =

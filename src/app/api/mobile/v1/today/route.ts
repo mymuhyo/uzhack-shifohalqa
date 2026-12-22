@@ -1,11 +1,11 @@
 import { getActivityDashboard } from '../../../../../lib/activity-store';
 import { resolveMobilePatientActor } from '../../../../../lib/auth';
 import { getClinicalView } from '../../../../../lib/clinical-store';
-import type { ClinicalTask } from '../../../../../lib/clinical-types';
+import type { EvidenceView } from '../../../../../lib/clinical-types';
+import { taskReadings } from '../../../../../lib/clinical-triage';
 import { mobileJson, mobileToday } from '../../../../../lib/mobile-demo';
 
-function vitalsRecord(task: ClinicalTask) {
-  const entry = task.evidence;
+function vitalsRecord(entry: EvidenceView | null) {
   if (!entry || entry.payload.kind !== 'vitals') return null;
   const reply = entry.review && {
     body: entry.review.reply,
@@ -54,16 +54,18 @@ export async function GET(request: Request) {
           title: todayVitals.title,
           time: todayVitals.dueTime,
           status: todayVitals.status,
-          record: vitalsRecord(todayVitals),
+          record: vitalsRecord(todayVitals.evidence),
         }
       : null;
 
     const vitalsReplies = view.tasks.flatMap((task) => {
       if (task.type !== 'vitals') return [];
-      const record = vitalsRecord(task);
-      return record?.reply
-        ? [{ recordId: record.id, taskTitle: task.title, date: task.date, ...record.reply }]
-        : [];
+      return taskReadings(task).flatMap((entry) => {
+        const record = vitalsRecord(entry);
+        return record?.reply
+          ? [{ recordId: record.id, taskTitle: task.title, date: task.date, ...record.reply }]
+          : [];
+      });
     });
     const replies = [...base.replies, ...vitalsReplies].sort(
       (a, b) => Date.parse(b.reviewedAt) - Date.parse(a.reviewedAt),
@@ -71,9 +73,7 @@ export async function GET(request: Request) {
     const bpHistory = view.tasks
       .flatMap((task) => {
         if (task.type !== 'vitals') return [];
-        const entry = task.evidence;
-        if (!entry || entry.payload.kind !== 'vitals') return [];
-        return [{
+        return taskReadings(task).flatMap((entry) => (entry.payload.kind !== 'vitals' ? [] : [{
           id: entry.id,
           date: task.date,
           createdAt: entry.createdAt,
@@ -82,7 +82,7 @@ export async function GET(request: Request) {
           chestPain: entry.payload.chestPain,
           level: entry.level,
           reviewed: entry.review !== null,
-        }];
+        }]));
       })
       .sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.createdAt) - Date.parse(b.createdAt))
       .map((point) => ({

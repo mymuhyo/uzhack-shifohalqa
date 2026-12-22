@@ -437,7 +437,7 @@ class TelegramStore:
                   INSERT INTO public.evidence_logs (workspace_id, task_instance_id, level, source, ai_mode, payload)
                   SELECT workspace_id, task_id, 0, 'self_report', 'none', %s::jsonb
                   FROM scoped
-                  ON CONFLICT (workspace_id, task_instance_id, entry_kind) DO NOTHING
+                  ON CONFLICT DO NOTHING
                   RETURNING workspace_id, id, task_instance_id
                 ), updated AS (
                   UPDATE public.task_instances AS task

@@ -389,7 +389,9 @@ private fun ManualBpCard(
     val sys = systolicText.toIntOrNull()
     val dia = diastolicText.toIntOrNull()
     val previewZone = evaluateBpZone(sys, dia, chestPain, targets)
-    val canSubmit = !saving && task.record == null && (
+    var addingReading by rememberSaveable(task.id, task.record?.id) { mutableStateOf(false) }
+    val showForm = task.record == null || addingReading
+    val canSubmit = !saving && showForm && (
         (sys != null && dia != null && previewZone?.invalid != true) ||
             (chestPain && systolicText.isBlank() && diastolicText.isBlank())
         )
@@ -449,7 +451,17 @@ private fun ManualBpCard(
                     PrimaryAction("Shifokor javobini ko‘rish", onClick = onOpenReply)
                 }
             }
-        } else {
+            if (!addingReading) {
+                ShifoOutlineButton(label = "Yana bir o‘lchov kiritish", onClick = {
+                    systolicText = ""
+                    diastolicText = ""
+                    chestPain = false
+                    errorMsg = null
+                    addingReading = true
+                })
+            }
+        }
+        if (showForm) {
             BpZoneGauge(targets = targets, systolic = sys, diastolic = dia)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(

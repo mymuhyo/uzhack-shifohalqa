@@ -50,6 +50,7 @@ const ruleInput = z.discriminatedUnion('kind', [
   }),
   scheduledDay.extend({
     kind: z.literal('medication_adherence'),
+    side_effects: z.boolean().optional(),
     previous_scheduled_day: scheduledDay.optional(),
   }).refine((day) => (
     !day.previous_scheduled_day || day.previous_scheduled_day.date < day.date
@@ -60,7 +61,7 @@ export type RuleInput = z.infer<typeof ruleInput>;
 
 export type RuleFlag =
   | { color: 'red'; rule_key: 'chest_pain' }
-  | { color: 'yellow'; rule_key: 'medication_missed_consecutive_days' }
+  | { color: 'yellow'; rule_key: 'medication_side_effects' | 'medication_missed_consecutive_days' }
   | {
       color: 'red';
       rule_key: 'bp_low';
@@ -81,6 +82,9 @@ export function evaluateRules(input: unknown): RuleFlag | null {
   const event = ruleInput.parse(input);
 
   if (event.kind === 'medication_adherence') {
+    if (event.status === 'missed' && event.side_effects) {
+      return { color: 'yellow', rule_key: 'medication_side_effects' };
+    }
     if (event.status === 'missed' && event.previous_scheduled_day?.status === 'missed') {
       return { color: 'yellow', rule_key: 'medication_missed_consecutive_days' };
     }
@@ -117,4 +121,11 @@ export function evaluateRules(input: unknown): RuleFlag | null {
   }
 
   return null;
+}
+
+/** Two full Tashkent calendar days without any answer, matching the "two days missed" medication rule. */
+export const SILENT_PATIENT_DAYS = 2;
+
+export function isSilentPatient(silentDays: number | undefined): silentDays is number {
+  return silentDays !== undefined && silentDays >= SILENT_PATIENT_DAYS;
 }

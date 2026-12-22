@@ -524,6 +524,7 @@ export function prepareEvidence(command: EvidenceCommand, task: TaskContext): Ev
     const supplyReport = payload.status === 'missed' && payload.reason === 'out_of_supply' && task.plan.supplyFollowUp;
     const flag = supplyReport ? { color: 'yellow', ruleKey: 'medication_out_of_supply' } as const : asEvidenceFlag(evaluateRules({
       kind: 'medication_adherence', date: task.date, status: payload.status,
+      side_effects: payload.status === 'missed' && payload.reason === 'side_effects',
       previous_scheduled_day: task.previousMedication ?? undefined,
     }));
     return { taskId, payload, level: assessment.level, source, aiMode, flag };

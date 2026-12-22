@@ -95,8 +95,11 @@ export function PatientBpForm({
         setError('Bosim qiymatlarini tekshiring (sistolik 50–260, diastolik 30–160, sistolik > diastolik).');
         return;
       }
+      const saved = (await response.json().catch(() => null)) as { status?: string } | null;
       client.hapticNotify(zone?.tone === 'urgent' ? 'warning' : 'success');
-      toast.success('Qon bosimi qaydi saqlandi.');
+      toast.success(saved?.status === 'already_saved'
+        ? 'Bu o‘lchov hozirgina saqlangan.'
+        : 'Qon bosimi qaydi saqlandi.');
       client.refresh();
     } catch {
       client.hapticNotify('error');

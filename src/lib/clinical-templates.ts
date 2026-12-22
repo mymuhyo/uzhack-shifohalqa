@@ -26,6 +26,10 @@ export const doctorReplyTemplatesMap: Record<string, readonly string[]> = {
     'Ko‘krak og‘rig‘i jiddiy belgi. Hozir tinch o‘tiring va og‘riq davom etsa darhol 103 ga qo‘ng‘iroq qiling.',
     'Bugun poliklinikaga shoshilinch ko‘rikka keling yoki tez yordam chaqiring.',
   ],
+  medication_side_effects: [
+    'Xabaringizni oldim. Qanday belgi sezganingizni va qachon boshlanganini yozing, rejani birga ko‘rib chiqamiz.',
+    'Bugun siz bilan bog‘lanaman. Belgilar kuchaysa yoki nafas qisilsa darhol 103 ga qo‘ng‘iroq qiling.',
+  ],
   medication_missed_consecutive_days: [
     'Ikki kun dori qoldirilgan. Qabul vaqtini eslatmaga qo‘ying, nojo‘ya ta’sir bo‘lsa sababini yozing.',
     'Bugundan reja bo‘yicha davom eting; qiyinchilik bo‘lsa shifokor ko‘rigiga yoziling.',

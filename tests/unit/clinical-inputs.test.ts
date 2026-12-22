@@ -163,6 +163,13 @@ describe('prepareEvidence', () => {
     })?.flag).toBeNull();
   });
 
+  it('flags reported side effects at once, without a previous missed day', () => {
+    expect(prepareEvidence(
+      { taskId, payload: { kind: 'medication', status: 'missed', reason: 'side_effects' } },
+      task('medication'),
+    )?.flag).toEqual({ color: 'yellow', ruleKey: 'medication_side_effects' });
+  });
+
   it('flags high and low BP from the plan and keeps the actual values', () => {
     const highCommand = evidenceForm.parse({ taskId, systolic: '150', diastolic: '80' });
     expect(prepareEvidence(highCommand, task('vitals'))).toMatchObject({

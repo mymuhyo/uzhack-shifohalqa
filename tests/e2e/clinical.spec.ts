@@ -582,3 +582,61 @@ test('renders doctor 7-day brief and BP trend cleanly under @media print without
   await expect(page.locator('.site-header')).toBeVisible();
   await expect(page.locator('.sticky-bar')).toBeVisible();
 });
+
+test('keeps a second same-day reading and flags it for the doctor', async ({ page }) => {
+  await assignDemoPlan(page);
+  await enterRole(page, 'patient');
+  await page.getByLabel('Sistolik bosim').fill('120');
+  await page.getByLabel('Diastolik bosim').fill('78');
+  await page.getByRole('button', { name: 'Qaydni yuborish' }).click();
+  await expect(page.getByText('120/78 mm sim. ust.')).toBeVisible();
+
+  await page.getByText('Yana bir o‘lchov kiritish').click();
+  await page.getByLabel('Sistolik bosim').fill('210');
+  await page.getByLabel('Diastolik bosim').fill('115');
+  await page.getByRole('button', { name: 'Qaydni yuborish' }).click();
+  await expect(page.getByText('210/115 mm sim. ust.')).toBeVisible();
+  await expect(page.getByText('120/78 mm sim. ust.')).toBeVisible();
+
+  await enterRole(page, 'doctor');
+  const queue = page.getByRole('region', { name: 'Bemorlar navbati' });
+  await expect(queue.getByRole('article', { name: 'Bosim reja chegarasiga yetdi' })).toContainText('210/115');
+});
+
+test('flags side effects on the first missed dose', async ({ page }) => {
+  await assignDemoPlan(page);
+  await enterRole(page, 'patient');
+  await page.getByText('Icha olmadim', { exact: true }).click();
+  await page.getByLabel('Nega icha olmadingiz?').selectOption('side_effects');
+  await page.getByRole('button', { name: 'Sababni yuborish' }).click();
+  await enterRole(page, 'doctor');
+  await expect(page.getByRole('article', { name: 'Nojo‘ya ta’sir sababli dori ichilmadi' })).toBeVisible();
+});
+
+test('warns the doctor about a silent patient until the patient answers', async ({ page }) => {
+  await assignDemoPlan(page);
+  await page.getByRole('button', { name: /Bemor sifatida ko‘rish/ }).click();
+  const taskId = await page.locator('form [name="taskId"]').first().getAttribute('value');
+  const db = createDatabase(process.env.SHIFO_E2E_DATABASE_URL ?? '');
+  try {
+    await db`
+      UPDATE public.plans AS plan SET start_date = plan.start_date - 5
+      FROM public.plan_items AS item
+      JOIN public.task_instances AS task ON task.workspace_id = item.workspace_id AND task.plan_item_id = item.id
+      WHERE task.id = ${taskId} AND plan.workspace_id = item.workspace_id AND plan.id = item.plan_id
+    `;
+  } finally {
+    await db.end({ timeout: 5 });
+  }
+  const warning = page.getByRole('heading', { name: 'Bemor 4 kundan beri javob bermayapti' });
+  await enterRole(page, 'doctor');
+  await expect(warning).toBeVisible();
+  await expect(page.getByText('Ochiq murojaatlar: 1')).toBeVisible();
+
+  await enterRole(page, 'patient');
+  await expect(warning).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ichdim', exact: true }).click();
+  await expect(page.getByText('Qayd saqlandi')).toBeVisible();
+  await enterRole(page, 'doctor');
+  await expect(page.getByRole('heading', { name: /javob bermayapti/ })).toHaveCount(0);
+});

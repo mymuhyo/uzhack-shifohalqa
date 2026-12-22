@@ -14,6 +14,7 @@ import {
   type TaskContext,
 } from './clinical-types';
 import type { FollowupAckInput, FollowupInput, SymptomReviewInput, UrgentSymptomInput } from './clinical-inputs';
+import { parseSilentDays, silentDaysQuery } from './silence';
 import { getDatabase } from './db';
 import { medicationBoxEvidenceSchema } from './dorimos-contract';
 
@@ -286,7 +287,7 @@ export async function getClinicalView(actor: ClinicalActor): Promise<ClinicalVie
     return { plan: null, tasks: [], flags: [], urgentSymptoms: [], caregiverAck: null };
   }
   const sql = requireDatabase();
-  const [plans, , taskRows, followupRows, symptomRows, ackRows] = await sql.transaction((tx) => [
+  const [plans, , taskRows, followupRows, symptomRows, ackRows, silenceRows = []] = await sql.transaction((tx) => [
     tx`
       SELECT primary_med.title AS "medicationName",
              primary_med.box_strength_mg::float8 AS "medicationStrengthMg",
@@ -416,7 +417,8 @@ export async function getClinicalView(actor: ClinicalActor): Promise<ClinicalVie
                   AND recent_ack.flag_id = flag.id
                   AND (recent_ack.acknowledged_at AT TIME ZONE 'Asia/Tashkent')::date BETWEEN local_date.today - 6 AND local_date.today
               )))))
-      ORDER BY task.scheduled_date DESC, item.due_time ASC, item.sort_order ASC, item.type ASC, item.title ASC
+      ORDER BY task.scheduled_date DESC, item.due_time ASC, item.sort_order ASC, item.type ASC, item.title ASC,
+               evidence.created_at ASC, evidence.id ASC
     `,
     tx`
       SELECT followup.id, followup.flag_id AS "flagId", followup.kind, followup.payload,
@@ -455,6 +457,7 @@ export async function getClinicalView(actor: ClinicalActor): Promise<ClinicalVie
         AND patient.id = ${actor.patientId} AND patient.doctor_id IS NOT DISTINCT FROM ${actor.doctorId}::uuid
         AND ack.activity_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tashkent')::date
     `,
+    ...(actor.role === 'doctor' ? [silentDaysQuery(tx, actor)] : []),
   ], { isolationLevel: 'ReadCommitted' });
 
   const urgentSymptoms = z.array(symptomRow).parse(symptomRows).map((row) => ({
@@ -481,6 +484,8 @@ export async function getClinicalView(actor: ClinicalActor): Promise<ClinicalVie
 
   const parsedPlan = hydratePlan(planFields.parse(plans[0]));
   const view: ClinicalView = { plan: parsedPlan, tasks: [], flags: [], urgentSymptoms, caregiverAck };
+  const silentDays = parseSilentDays(silenceRows).get(actor.patientId);
+  if (silentDays !== undefined) view.silentDays = silentDays;
   const visibleTasks = new Map<string, ClinicalView['tasks'][number]>();
   for (const row of taskRows) {
     const task = taskFields.parse(row);
@@ -513,7 +518,11 @@ export async function getClinicalView(actor: ClinicalActor): Promise<ClinicalVie
         visibleTasks.set(task.taskId, item);
       }
       if (evidence?.payload.kind === 'medication_box') item.boxEvidence = evidence;
-      else if (evidence) item.evidence = evidence;
+      else if (evidence) {
+        // Rows arrive oldest first, so `evidence` ends as the latest reading and earlier ones stay visible.
+        if (item.evidence) item.earlierReadings = [...(item.earlierReadings ?? []), item.evidence];
+        item.evidence = evidence;
+      }
     }
     if (actor.role === 'doctor' && evidence && task.flagId) {
       const { detail, ...flag } = flagFields.parse(row);
@@ -614,9 +623,11 @@ export async function saveEvidence(actor: ClinicalActor, input: EvidenceWrite): 
   const { color = null, ruleKey = null, ...detail } = input.flag ?? {};
   const repeatOfEvidenceId =
     input.payload.kind === 'vitals' ? (input.payload.repeatOfEvidenceId ?? null) : null;
-  const [row] = await sql`
+  const isVitals = input.payload.kind === 'vitals';
+  const save = () => sql`
     WITH scoped AS (
-      SELECT task.id, task.workspace_id, task.scheduled_date, task.status
+      SELECT task.id, task.workspace_id, task.scheduled_date, task.status,
+             (task.scheduled_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tashkent')::date) AS is_today
       FROM public.task_instances AS task
       JOIN public.plan_items AS item ON item.workspace_id = task.workspace_id AND item.id = task.plan_item_id
       JOIN public.plans AS plan ON plan.workspace_id = item.workspace_id AND plan.id = item.plan_id
@@ -637,12 +648,23 @@ export async function saveEvidence(actor: ClinicalActor, input: EvidenceWrite): 
             AND prev_plan.patient_id = plan.patient_id
             AND prev_item.type = 'vitals'
         ))
-    ), added AS (
-      INSERT INTO public.evidence_logs (workspace_id, task_instance_id, level, source, ai_mode, payload)
-      SELECT workspace_id, id, 0, 'self_report', ${input.aiMode}, ${sql.json(input.payload)}::jsonb
+    ), existing AS (
+      SELECT evidence.payload, evidence.created_at
       FROM scoped
-      WHERE scheduled_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tashkent')::date
-      ON CONFLICT (workspace_id, task_instance_id, entry_kind) DO NOTHING
+      JOIN public.evidence_logs AS evidence
+        ON evidence.workspace_id = scoped.workspace_id AND evidence.task_instance_id = scoped.id
+          AND evidence.entry_kind IN ('task', 'vitals_repeat')
+    ), resent AS (
+      SELECT 1 FROM existing
+      WHERE payload = ${sql.json(input.payload)}::jsonb AND created_at > CURRENT_TIMESTAMP - interval '2 minutes'
+    ), added AS (
+      INSERT INTO public.evidence_logs (workspace_id, task_instance_id, entry_kind, level, source, ai_mode, payload)
+      SELECT workspace_id, id,
+             CASE WHEN ${isVitals} AND EXISTS (SELECT 1 FROM existing) THEN 'vitals_repeat' ELSE 'task' END,
+             0, 'self_report', ${input.aiMode}, ${sql.json(input.payload)}::jsonb
+      FROM scoped
+      WHERE is_today AND NOT EXISTS (SELECT 1 FROM resent)
+      ON CONFLICT DO NOTHING
       RETURNING workspace_id, id, task_instance_id
     ), updated AS (
       UPDATE public.task_instances AS task SET status = ${status}
@@ -659,12 +681,17 @@ export async function saveEvidence(actor: ClinicalActor, input: EvidenceWrite): 
     )
     SELECT CASE
       WHEN EXISTS (SELECT 1 FROM added) THEN 'saved'
-      WHEN EXISTS (SELECT 1 FROM scoped WHERE status <> 'pending'
-        OR scheduled_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tashkent')::date) THEN 'already_saved'
+      WHEN ${isVitals} AND EXISTS (SELECT 1 FROM scoped WHERE is_today) AND NOT EXISTS (SELECT 1 FROM resent)
+        THEN 'raced'
+      WHEN EXISTS (SELECT 1 FROM scoped WHERE status <> 'pending' OR is_today) THEN 'already_saved'
       ELSE 'not_found'
     END AS result
   `;
-  return mutationRow.parse(row).result;
+  const [row] = await save();
+  // Two first readings sent together: the loser saw no earlier row, so save it once more as a repeat.
+  if (row?.result !== 'raced') return mutationRow.parse(row).result;
+  const [retried] = await save();
+  return mutationRow.parse(retried).result;
 }
 
 export async function reviewFlag(actor: ClinicalActor, input: ReviewInput): Promise<MutationResult> {
@@ -729,7 +756,7 @@ export async function saveFlagFollowup(actor: ClinicalActor, input: FollowupInpu
             AND evidence.payload->>'reason' = 'out_of_supply')
           OR (${input.kind}::text = 'retake_vitals'
             AND flag.decision = 'retake'
-            AND evidence.entry_kind = 'task'
+            AND evidence.entry_kind IN ('task', 'vitals_repeat')
             AND evidence.payload->>'kind' = 'vitals')
           OR (${input.kind}::text = 'retake_medication'
             AND flag.decision = 'retake'

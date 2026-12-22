@@ -9,7 +9,7 @@ import {
   findLatestRealExerciseAttempt,
   isFollowupSuperseded,
 } from '../../src/lib/clinical-triage';
-import type { ClinicalFlag, ClinicalView, FlagFollowup } from '../../src/lib/clinical-types';
+import type { ClinicalFlag, ClinicalView, EvidenceView, FlagFollowup } from '../../src/lib/clinical-types';
 
 const targets = {
   warnSystolic: 135,
@@ -159,6 +159,18 @@ describe('evaluateFlagFollowupAttention', () => {
       kind: 'retake_vitals',
       titleUz: 'Qayta o‘lchovda ko‘krak og‘rig‘i bildirildi',
     });
+  });
+
+  it('names a low retake as low, not high', () => {
+    const lowTargets = { ...targets, minSystolic: 90, minDiastolic: 60 };
+    const retake = (systolic: number, diastolic: number): FlagFollowup => ({
+      id: 'fu-1', flagId: 'flag-1', kind: 'retake_vitals',
+      payload: { systolic, diastolic, chestPain: false }, createdAt: '2026-11-21T05:00:00.000Z',
+    });
+    expect(evaluateFlagFollowupAttention(makeReviewedFlag([retake(80, 50)]), lowTargets))
+      .toMatchObject({ severity: 'red', titleUz: 'Qayta bosim past chegaradan tushdi' });
+    expect(evaluateFlagFollowupAttention(makeReviewedFlag([retake(160, 90)]), lowTargets))
+      .toMatchObject({ severity: 'red', titleUz: 'Qayta bosim yuqori chegarada' });
   });
 
   it('escalates retake_medication missed but clears taken', () => {
@@ -355,6 +367,32 @@ describe('extractBpTrend & countOpenClinicalAttention', () => {
     expect(attention.openExerciseFlags).toBe(2);
     expect(attention.followupEscalations).toHaveLength(1);
     expect(attention.totalOpen).toBe(4);
+  });
+});
+
+describe('silent patients and repeat readings', () => {
+  const view = (extra: Partial<ClinicalView>): ClinicalView => ({ plan: null, tasks: [], flags: [], ...extra });
+
+  it('adds one yellow warning after two full silent days', () => {
+    expect(countOpenClinicalAttention({ view: view({ silentDays: 1 }) })).toMatchObject({ openWarning: 0, silentDays: null });
+    expect(countOpenClinicalAttention({ view: view({ silentDays: 6 }) }))
+      .toMatchObject({ openUrgent: 0, openWarning: 1, totalOpen: 1, silentDays: 6 });
+  });
+
+  it('keeps every same-day reading in the trend', () => {
+    const reading = (id: string, systolic: number, createdAt: string): EvidenceView => ({
+      id, taskId: 'task-1', payload: { kind: 'vitals', systolic, diastolic: 80, chestPain: false },
+      level: 0, source: 'self_report', aiMode: 'manual', createdAt, review: null,
+    });
+    const trend = extractBpTrend(view({
+      tasks: [{
+        id: 'task-1', type: 'vitals', title: 'Qon bosimi', date: '2026-11-21', dueTime: '09:00', status: 'recorded',
+        boxEvidence: null,
+        earlierReadings: [reading('ev-1', 125, '2026-11-21T04:00:00.000Z')],
+        evidence: reading('ev-2', 210, '2026-11-21T09:00:00.000Z'),
+      }],
+    }));
+    expect(trend.map((point) => point.systolic)).toEqual([125, 210]);
   });
 });
 

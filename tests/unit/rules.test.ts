@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BloodPressureTargets } from '../../src/lib/clinical-types';
-import { evaluateRules } from '../../src/lib/rules/evaluate-rules';
+import { evaluateRules, isSilentPatient } from '../../src/lib/rules/evaluate-rules';
 
 const targets: BloodPressureTargets = { maxSystolic: 150, maxDiastolic: 95, warnSystolic: 135, warnDiastolic: 85 };
 const targetsWithLow: BloodPressureTargets = { ...targets, minSystolic: 90, minDiastolic: 60 };
@@ -123,6 +123,18 @@ describe('medication adherence rule', () => {
 
   it.each(['unanswered', 'taken'])('breaks a missed streak after a %s scheduled day', (status) => {
     expect(evaluateRules({ ...missed, previous_scheduled_day: { date: '2026-11-19', status } })).toBeNull();
+  });
+
+  it('flags side effects on the first missed day, ahead of the streak rule', () => {
+    const missed = { kind: 'medication_adherence', date: '2026-11-20', status: 'missed', side_effects: true };
+    const flag = { color: 'yellow', rule_key: 'medication_side_effects' };
+    expect(evaluateRules(missed)).toEqual(flag);
+    expect(evaluateRules({ ...missed, previous_scheduled_day: { date: '2026-11-19', status: 'missed' } })).toEqual(flag);
+    expect(evaluateRules({ ...missed, status: 'taken' })).toBeNull();
+  });
+
+  it('treats a patient as silent only after two full days', () => {
+    expect([undefined, 0, 1, 2, 6].map(isSilentPatient)).toEqual([false, false, false, true, true]);
   });
 
   it('does not count one missed day as a streak', () => {

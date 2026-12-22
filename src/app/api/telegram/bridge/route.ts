@@ -5,7 +5,7 @@ import { defaultDailyStepGoal, stepCountSchema } from '../../../../lib/adherence
 import { readLatestClinicalBrief } from '../../../../lib/ai/clinical-brief-ai';
 import { evidenceJsonInput, prepareEvidence } from '../../../../lib/clinical-inputs';
 import { getClinicalView, getTaskContext, saveEvidence } from '../../../../lib/clinical-store';
-import { countOpenClinicalAttention, evaluateBpZone } from '../../../../lib/clinical-triage';
+import { countOpenClinicalAttention, evaluateBpZone, taskReadings } from '../../../../lib/clinical-triage';
 import { isPatientSideRole, type ClinicalActor, type MissedReason } from '../../../../lib/clinical-types';
 import { getDatabase } from '../../../../lib/db';
 import { readExercisePlan } from '../../../../lib/exercise-store';
@@ -131,13 +131,8 @@ function buildPatientSnapshot(
       reviewedAt: string;
     }> = [];
     for (const task of view.tasks) {
-      if (task.evidence?.review) {
-        replies.push({
-          taskTitle: task.title,
-          decision: task.evidence.review.decision,
-          reply: task.evidence.review.reply,
-          reviewedAt: task.evidence.review.reviewedAt,
-        });
+      for (const { review } of taskReadings(task)) {
+        if (review) replies.push({ taskTitle: task.title, ...review });
       }
     }
     replies.sort((a, b) => Date.parse(b.reviewedAt) - Date.parse(a.reviewedAt));

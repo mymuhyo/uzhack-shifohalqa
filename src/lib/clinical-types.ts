@@ -138,6 +138,8 @@ export type ClinicalTask = {
   status: 'pending' | 'taken' | 'missed' | 'recorded';
   evidence: EvidenceView | null;
   boxEvidence: EvidenceView | null;
+  /** Blood-pressure readings sent before `evidence` for the same task, oldest first. */
+  earlierReadings?: EvidenceView[];
   lateReview?: true;
 };
 
@@ -149,6 +151,8 @@ export type ClinicalView = {
   flags: ClinicalFlag[];
   urgentSymptoms?: UrgentSymptomView[];
   caregiverAck?: CaregiverAckView | null;
+  /** Full days without any answer. Set for the doctor only. */
+  silentDays?: number;
 };
 
 export type TaskContext = {

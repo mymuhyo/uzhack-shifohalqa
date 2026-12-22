@@ -619,10 +619,10 @@ def _dispatcher(
             if not res.ok:
                 return _message(
                     chat_id,
-                    "Bugungi bosim vazifasi topilmadi yoki avval saqlangan. Mini App’da tekshiring.",
+                    "Bugungi bosim vazifasi topilmadi. Mini App’da tekshiring.",
                     _mini_app_keyboard(config, focus="patient", tab="today"),
                 )
-            prefix = "Bugungi bosim avval saqlangan edi." if res.status == "already_saved" else "Qon bosimi saqlandi ✓"
+            prefix = "Bu o‘lchov hozirgina saqlangan edi." if res.status == "already_saved" else "Qon bosimi saqlandi ✓"
             if snap.details_enabled:
                 zone_info = f" · {res.zone_label_uz}" if res.zone_label_uz else ""
                 body = f"{prefix}\n• Ko‘rsatkich: {sys_val}/{dia_val} mmHg{zone_info}"

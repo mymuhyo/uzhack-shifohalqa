@@ -113,6 +113,10 @@ export function buildClinicalBrief({
     lines.push('Oxirgi 7 kunlik reja bo‘yicha muddati kelgan vazifa hali yo‘q.');
   }
 
+  if (attention.silentDays !== null) {
+    lines.push(`Bemor ${attention.silentDays} kundan beri birorta vazifaga javob bermagan.`);
+  }
+
   if (latestBp) {
     lines.push(`Oxirgi qon bosimi qaydi: ${latestBp}.`);
   }

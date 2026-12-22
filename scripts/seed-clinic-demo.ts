@@ -166,7 +166,7 @@ async function ensureTaskEvidenceAndFlag(
   const inserted = await sql<{ id: string }[]>`
     INSERT INTO public.evidence_logs (workspace_id, task_instance_id, entry_kind, level, source, ai_mode, payload)
     VALUES (${WORKSPACE_ID}, ${options.taskId}, 'task', 0, 'self_report', ${options.aiMode}, ${sql.json(options.payload)}::jsonb)
-    ON CONFLICT (workspace_id, task_instance_id, entry_kind) DO NOTHING
+    ON CONFLICT DO NOTHING
     RETURNING id
   `;
   const evidenceId = inserted[0]?.id;

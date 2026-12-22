@@ -116,6 +116,7 @@ function flagTitle({ ruleKey, evidence: { payload } }: ClinicalFlag) {
   if (ruleKey === 'medication_box_mismatch') return 'Dori qutisi rejaga mos kelmadi';
   if (ruleKey === 'chest_pain') return 'Ko‘krak og‘rig‘i bildirildi';
   if (ruleKey === 'bp_low') return 'Qon bosimi past chegaradan tushdi';
+  if (ruleKey === 'medication_side_effects') return 'Nojo‘ya ta’sir sababli dori ichilmadi';
   if (ruleKey === 'medication_missed_consecutive_days') return 'Ikki reja kunida dori qoldirildi';
   if (payload.kind === 'medication') return payload.status === 'missed' ? missedReasons[payload.reason] : 'Dori qaydi';
   return 'Bosim reja chegarasiga yetdi';
@@ -365,7 +366,7 @@ export function DoctorClinical({
   const urgentSymptoms = view.urgentSymptoms ?? [];
   const openSymptoms = urgentSymptoms.filter(({ review }) => review === null);
   const reviewedSymptoms = urgentSymptoms.filter(({ review }) => review !== null);
-  const { followupEscalations } = countOpenClinicalAttention({ view });
+  const { followupEscalations, silentDays } = countOpenClinicalAttention({ view });
   const today = tashkentDate.format(new Date());
   const waitingForEvidence = view.plan && !view.tasks.some(({ date, evidence }) => date === today && evidence !== null);
 
@@ -377,6 +378,15 @@ export function DoctorClinical({
           <p className="notice" role="status">
             {caregiverAckMessage(view.caregiverAck, 'doctor')} (<LocalTime value={view.caregiverAck.createdAt} />).
           </p>
+        )}
+        {silentDays !== null && (
+          <section className={styles.panel} aria-labelledby="silent-patient-heading">
+            <h2 id="silent-patient-heading">Bemor {silentDays} kundan beri javob bermayapti</h2>
+            <p className={styles.hint}>
+              Shu kunlarda dori, bosim, mashq yoki simptom bo‘yicha qayd kelmadi. Bemor yoki yaqini bilan bog‘laning.
+              Ogohlantirish bemor birinchi qaydni yuborganda yopiladi.
+            </p>
+          </section>
         )}
         {followupEscalations.length > 0 && (
           <section className={styles.panel} aria-labelledby="followup-alerts-heading">

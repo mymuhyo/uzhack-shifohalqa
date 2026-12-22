@@ -83,7 +83,7 @@ const dueMedicationRowSchema = z.object({
 const evidenceFlagRowSchema = z.object({
   evidenceId: z.uuid(),
   date: z.iso.date(),
-  entryKind: z.enum(['task', 'medication_box']),
+  entryKind: z.enum(['task', 'medication_box', 'vitals_repeat']),
   itemType: z.enum(['medication', 'vitals']),
   itemTitle: z.string(),
   level: z.int(),
@@ -263,7 +263,7 @@ export async function gatherSevenDayClinicalContext(
 
   for (const row of evidenceFlagRows) {
     const evId = row.evidenceId.toLowerCase();
-    const isVitals = row.entryKind === 'task' && row.itemType === 'vitals';
+    const isVitals = row.entryKind !== 'medication_box' && row.itemType === 'vitals';
     const systolic = typeof row.payload.systolic === 'number' ? row.payload.systolic : null;
     const diastolic = typeof row.payload.diastolic === 'number' ? row.payload.diastolic : null;
     const chestPain = row.payload.chestPain === true;

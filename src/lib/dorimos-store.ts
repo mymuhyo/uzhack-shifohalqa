@@ -106,7 +106,7 @@ export async function saveDorimosEvidence(actor: ClinicalActor, taskId: string, 
       INSERT INTO public.evidence_logs (workspace_id, task_instance_id, entry_kind, level, source, ai_mode, payload)
       SELECT workspace_id, id, 'medication_box', ${level.level}, ${provenance.source}, ${provenance.ai_mode}, ${sql.json(payload)}::jsonb
       FROM scoped
-      ON CONFLICT (workspace_id, task_instance_id, entry_kind) DO UPDATE SET
+      ON CONFLICT (workspace_id, task_instance_id, entry_kind) WHERE entry_kind <> 'vitals_repeat' DO UPDATE SET
         level = EXCLUDED.level,
         source = EXCLUDED.source,
         ai_mode = EXCLUDED.ai_mode,

@@ -5,6 +5,7 @@ import {
   caregiverAckMessage,
   describeRetakeVitalsFollowup,
   isFollowupSuperseded,
+  taskReadings,
 } from '@/lib/clinical-triage';
 import type {
   BloodPressureTargets,
@@ -226,8 +227,16 @@ function PatientTask({
           {!today && `${displayDate.format(new Date(`${task.date}T00:00:00Z`))}, `}{task.dueTime} · Toshkent
         </time>
       </div>
+      {taskReadings(task).map((entry) => (
+        <PatientRecord key={entry.id} evidence={entry} targets={targets} isDemo={isDemo} />
+      ))}
       {task.evidence ? (
-        <PatientRecord evidence={task.evidence} targets={targets} isDemo={isDemo} />
+        today && task.type === 'vitals' && (
+          <details>
+            <summary>Yana bir o‘lchov kiritish</summary>
+            <PatientBpForm key={task.evidence.id} taskId={task.id} targets={targets} isDemo={isDemo} priorReadings={priorReadings} />
+          </details>
+        )
       ) : (
         today && task.status === 'pending' && (
           task.type === 'medication'
@@ -270,15 +279,12 @@ export function PatientClinical({
   const urgentSymptoms = view.urgentSymptoms ?? [];
 
   const priorReadings: PriorBpReference[] = view.tasks
-    .filter((t) => t.evidence && t.evidence.payload.kind === 'vitals' && t.evidence.payload.systolic !== null)
-    .map((t) => {
-      const p = t.evidence!.payload;
-      const reading = p.kind === 'vitals' ? `${p.systolic}/${p.diastolic} mmHg` : '';
-      return {
-        id: t.evidence!.id,
-        label: `${t.date} · ${reading}`,
-      };
-    });
+    .flatMap((task) => taskReadings(task).reverse())
+    .flatMap(({ id, payload, createdAt }) => (
+      payload.kind === 'vitals' && payload.systolic !== null
+        ? [{ id, label: `${displayTimestamp.format(new Date(createdAt))} · ${payload.systolic}/${payload.diastolic} mmHg` }]
+        : []
+    ));
 
   // Group today's tasks by dueTime (Asia/Tashkent) while preserving task order
   const timeGroups = new Map<string, ClinicalTask[]>();

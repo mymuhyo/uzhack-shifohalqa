@@ -2,7 +2,9 @@ import type {
   BloodPressureTargets,
   CaregiverAckView,
   ClinicalFlag,
+  ClinicalTask,
   ClinicalView,
+  EvidenceView,
   FlagFollowup,
 } from './clinical-types';
 import type { ExerciseAttempt } from './exercise-store';
@@ -12,6 +14,7 @@ import {
   BP_SYSTOLIC_MAX,
   BP_SYSTOLIC_MIN,
   evaluateRules,
+  isSilentPatient,
 } from './rules/evaluate-rules';
 
 export type BpZoneAssessment = {
@@ -19,6 +22,8 @@ export type BpZoneAssessment = {
   labelUz: string;
   textUz: string;
   invalid?: boolean;
+  /** True when the reading is under the low threshold, so urgent does not mean high. */
+  low?: boolean;
 };
 
 export type FollowupEscalation = {
@@ -119,6 +124,7 @@ export function evaluateBpZone({
       : `${flag.threshold} mmHg`;
     return {
       tone: 'urgent',
+      low: true,
       labelUz: 'Past chegara',
       textUz: `Past chegara (${lowTarget}) dan tushdi — shifokorga shoshilinch navbatga tushadi. Bosh aylansa o‘tiring va 103 ga qo‘ng‘iroq qiling.`,
     };
@@ -196,7 +202,9 @@ export function evaluateFlagFollowupAttention(
         titleUz: chestPain
           ? 'Qayta o‘lchovda ko‘krak og‘rig‘i bildirildi'
           : zone.tone === 'urgent'
-            ? 'Qayta bosim yuqori chegarada'
+            ? zone.low
+              ? 'Qayta bosim past chegaradan tushdi'
+              : 'Qayta bosim yuqori chegarada'
             : 'Qayta bosim kuzatuv chegarasida',
         summaryUz: `Qayta o‘lchov: ${detail} (${zone.labelUz}).`,
         createdAt: latestRetakeVitals.createdAt,
@@ -254,45 +262,51 @@ export function isFollowupSuperseded(
   return false;
 }
 
+/** Every reading saved for a task, oldest first. */
+export function taskReadings(task: ClinicalTask): EvidenceView[] {
+  return [...(task.earlierReadings ?? []), ...(task.evidence ? [task.evidence] : [])];
+}
+
 export function extractBpTrend(view: ClinicalView): BpTrendPoint[] {
   const targets = view.plan?.targets ?? null;
   const points: BpTrendPoint[] = [];
 
   for (const task of view.tasks) {
-    const evidence = task.evidence;
-    if (!evidence || evidence.payload.kind !== 'vitals') continue;
-    const { systolic, diastolic, chestPain } = evidence.payload;
-    if ((systolic !== null && diastolic !== null) || chestPain) {
-      const zone = evaluateBpZone({ systolic, diastolic, chestPain, targets });
-      points.push({
-        id: evidence.id,
-        createdAt: evidence.createdAt,
-        systolic,
-        diastolic,
-        chestPain,
-        tone: zone?.tone ?? (chestPain ? 'urgent' : 'ok'),
-        isRetake: false,
-        level: evidence.level,
-      });
-    }
+    for (const evidence of taskReadings(task)) {
+      if (evidence.payload.kind !== 'vitals') continue;
+      const { systolic, diastolic, chestPain } = evidence.payload;
+      if ((systolic !== null && diastolic !== null) || chestPain) {
+        const zone = evaluateBpZone({ systolic, diastolic, chestPain, targets });
+        points.push({
+          id: evidence.id,
+          createdAt: evidence.createdAt,
+          systolic,
+          diastolic,
+          chestPain,
+          tone: zone?.tone ?? (chestPain ? 'urgent' : 'ok'),
+          isRetake: false,
+          level: evidence.level,
+        });
+      }
 
-    for (const followup of evidence.followups ?? []) {
-      if (followup.kind !== 'retake_vitals') continue;
-      const sys = readPositiveInt(followup.payload.systolic);
-      const dia = readPositiveInt(followup.payload.diastolic);
-      const pain = followup.payload.chestPain === true;
-      if ((sys === null || dia === null) && !pain) continue;
-      const retakeZone = evaluateBpZone({ systolic: sys, diastolic: dia, chestPain: pain, targets });
-      points.push({
-        id: followup.id,
-        createdAt: followup.createdAt,
-        systolic: sys,
-        diastolic: dia,
-        chestPain: pain,
-        tone: retakeZone?.tone ?? (pain ? 'urgent' : 'ok'),
-        isRetake: true,
-        level: 0,
-      });
+      for (const followup of evidence.followups ?? []) {
+        if (followup.kind !== 'retake_vitals') continue;
+        const sys = readPositiveInt(followup.payload.systolic);
+        const dia = readPositiveInt(followup.payload.diastolic);
+        const pain = followup.payload.chestPain === true;
+        if ((sys === null || dia === null) && !pain) continue;
+        const retakeZone = evaluateBpZone({ systolic: sys, diastolic: dia, chestPain: pain, targets });
+        points.push({
+          id: followup.id,
+          createdAt: followup.createdAt,
+          systolic: sys,
+          diastolic: dia,
+          chestPain: pain,
+          tone: retakeZone?.tone ?? (pain ? 'urgent' : 'ok'),
+          isRetake: true,
+          level: 0,
+        });
+      }
     }
   }
 
@@ -324,6 +338,8 @@ export function countOpenClinicalAttention({
       return rank(a.severity) - rank(b.severity) || Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
 
+  const silentDays = isSilentPatient(view.silentDays) ? view.silentDays : null;
+
   const openUrgent =
     openFlags.filter(({ color }) => color === 'red').length +
     openSymptoms.length +
@@ -333,13 +349,15 @@ export function countOpenClinicalAttention({
   const openWarning =
     openFlags.filter(({ color }) => color === 'yellow').length +
     openExercises.filter(({ flagColor }) => flagColor === 'yellow').length +
-    followupEscalations.filter(({ severity }) => severity === 'yellow').length;
+    followupEscalations.filter(({ severity }) => severity === 'yellow').length +
+    (silentDays === null ? 0 : 1);
 
   return {
     openUrgent,
     openWarning,
     openExerciseFlags: openExercises.length,
     followupEscalations,
+    silentDays,
     totalOpen: openUrgent + openWarning,
   };
 }
